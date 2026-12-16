@@ -9,6 +9,7 @@ import { useSession } from '../state/session'
 
 const empty: ReactionInput = { starting:'',target:'',description:'',conditions:'' }
 const examples = [
+  { starting:'Squalene',target:'Lanosterol' },
   { starting:'Benzene',target:'Allylbenzene' },
   { starting:'Ethanol',target:'Ethane' },
   { starting:'Ethene',target:'Ethanol' },

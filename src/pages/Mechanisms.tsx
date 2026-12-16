@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Atom, ExternalLink, RotateCcw } from 'lucide-react'
 import { analyzeMolecule } from '../chemistry/client'
 import { mechanisms } from '../chemistry/mechanism-data'
@@ -6,6 +6,10 @@ import type { MapAnchor, Mechanism } from '../chemistry/mechanism-data'
 import type { Graph, MoleculeResult, Selection } from '../chemistry/model'
 import { Molecule2D } from '../components/Molecule2D'
 import type { ElectronArrow } from '../components/Molecule2D'
+import { ChemicalField } from '../components/ChemicalInput'
+import { Pathway } from '../components/Pathway'
+import { findPathways, parseReactionInput } from '../chemistry/reactions'
+import type { ReactionPath } from '../chemistry/reactions'
 import { WorkspaceHeading } from '../components/WorkspaceHeading'
 
 const calculated = new Map<string,Promise<MoleculeResult>>()
@@ -71,7 +75,7 @@ function MechanismStages({ item }: { item: Mechanism }) {
         {explain && <p className="prose">{stage.explanation}</p>}
         {arrows.map((movement,position) => <button key={movement.label} className="movement-button" aria-pressed={focus === position} onClick={() => setFocus(focus === position ? undefined : position)}><span>{position+1}</span>{movement.label}</button>)}
         {molecule && arrows.length < stage.movements.length && <p className="notice warning">One or more arrow anchors could not be located in this depiction.</p>}
-        {!stage.movements.length && <p className="small muted">Product stage. No outgoing electron movement.</p>}
+        {!stage.movements.length && <p className="small muted">{index === item.stages.length-1 ? 'Product stage. No outgoing electron movement.' : 'Electron arrows are omitted for this stage.'}</p>}
         {atom && <p className="notice" role="status">Atom {atom.id+1} · {atom.element} · formal charge {atom.charge}</p>}
         {bond && <p className="notice" role="status">Bond {bond.id+1} · order {bond.order}</p>}
       </aside>
@@ -79,12 +83,68 @@ function MechanismStages({ item }: { item: Mechanism }) {
   </div>
 }
 
+const canonicalExample = (value: string) => value.trim().toLowerCase().replace(/^\(s\)-(?=2,3-)/,'')
+const mechanismForTemplate: Record<string,string> = {
+  'hydrolyze-bromoethane':'sn2',
+  'brominate-ethene':'addition',
+  'nitrate-benzene':'aromatic',
+  'cyclize-oxidosqualene':'lanosterol-cyclization',
+}
+
 export default function Mechanisms() {
   const [family,setFamily] = useState(mechanisms[0].id)
+  const [query,setQuery] = useState('')
+  const [message,setMessage] = useState('')
+  const [path,setPath] = useState<ReactionPath>()
+  const [busy,setBusy] = useState(false)
+  const request = useRef(0)
   const selected = mechanisms.find(item => item.id === family) ?? mechanisms[0]
+  const choose = (id: string) => {
+    request.current++
+    setFamily(id)
+    setPath(undefined)
+    setMessage('')
+    setBusy(false)
+  }
+  const submit = async () => {
+    const id = ++request.current
+    setPath(undefined)
+    setMessage('')
+    const input = { description:query,starting:'',target:'',conditions:'' }
+    const parts = parseReactionInput(input)
+    const equation = parts.start.join(' + ') + ' → ' + parts.target.join(' + ')
+    const known = mechanisms.find(item => item.id === query.trim().toLowerCase() ||
+      item.family.toLowerCase() === query.trim().toLowerCase() ||
+      (!parts.conditions && item.example.split(' → ').map(canonicalExample).join(' → ') === equation.split(' → ').map(canonicalExample).join(' → ')))
+    if (known) { choose(known.id); return }
+    setBusy(true)
+    try {
+      const result = await findPathways(input)
+      if (id !== request.current) return
+      if ('error' in result) {
+        setMessage('No curated mechanism matched this input. ' + result.error)
+        return
+      }
+      const match = result.paths[0].steps.length === 1 && mechanismForTemplate[result.paths[0].steps[0].template.id]
+      if (match) { choose(match); return }
+      setPath(result.paths[0])
+      setMessage('A documented pathway is available. This view shows mapped bond changes; electron arrows are available for the curated examples below.')
+    } catch {
+      if (id === request.current) setMessage('The workspace could not check this reaction. Try again.')
+    } finally {
+      if (id === request.current) setBusy(false)
+    }
+  }
+
   return <div className="page-stack">
     <WorkspaceHeading section="Workspace" title="Reaction Mechanisms" description="Follow electron pairs through bond formation, bond cleavage, and reaction intermediates." icon={Atom}/>
-    <div className="panel panel-pad mechanism-families"><span className="small muted">Reaction family</span><div className="control-row">{mechanisms.map(item => <button className="chip" key={item.id} aria-pressed={item.id === selected.id} onClick={() => setFamily(item.id)}>{item.family}</button>)}</div></div>
-    <MechanismStages key={selected.id} item={selected}/>
+    <form className="panel panel-pad page-stack" onSubmit={event => { event.preventDefault(); void submit() }}>
+      <ChemicalField label="Reaction or mechanism family" value={query} onChange={setQuery} placeholder="Bromoethane → ethanol, CCBr >> CCO, or SN2"/>
+      <div className="control-row"><button className="button primary" type="submit" disabled={!query.trim() || busy}>{busy ? 'Checking reaction…' : 'Find mechanism'}<ArrowRight size={16}/></button></div>
+      {message && <p className="notice" role="status">{message}</p>}
+    </form>
+    {path && <Pathway key={path.steps.map(step => step.template.id).join('/')} path={path}/>}
+    <div className="panel panel-pad mechanism-families"><span className="small muted">Reaction family</span><div className="control-row">{mechanisms.map(item => <button className="chip" key={item.id} aria-pressed={item.id === selected.id} onClick={() => choose(item.id)}>{item.family}</button>)}</div></div>
+    {!path && <MechanismStages key={selected.id} item={selected}/>}
   </div>
 }

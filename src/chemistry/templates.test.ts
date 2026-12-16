@@ -1,3 +1,5 @@
+import lanosterolConformer from './lanosterol-3d.mol?raw'
+import { mappedLanosterol } from './advanced-structures'
 import initRDKit from '@rdkit/rdkit'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { mechanisms } from './mechanism-data'
@@ -31,6 +33,18 @@ describe('bundled reaction structures', () => {
           }
         }
       } finally { molecule?.delete() }
+    }
+  })
+  it('matches the reference 3D lanosterol stereochemistry to the mapped route', () => {
+    const conformer = rd.get_mol(lanosterolConformer)
+    const mapped = rd.get_mol(mappedLanosterol)
+    try {
+      expect(conformer).toBeTruthy()
+      expect(mapped).toBeTruthy()
+      expect(conformer?.get_inchi()).toBe(mapped?.get_inchi())
+    } finally {
+      conformer?.delete()
+      mapped?.delete()
     }
   })
   it('round trips the aromatic builder template through RDKit', () => {

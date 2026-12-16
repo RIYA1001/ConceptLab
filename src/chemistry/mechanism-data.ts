@@ -1,3 +1,5 @@
+import { mappedEpoxide, mappedLanosterol } from './advanced-structures'
+
 export type MapAnchor = number | [number,number]
 export type Movement = { from: MapAnchor; to: MapAnchor; label: string; bend?: number }
 export type Stage = { title: string; structure: string; explanation: string; movements: Movement[] }
@@ -125,4 +127,16 @@ export const mechanisms: Mechanism[] = [
       e(7,9,'The alkoxide accepts a proton.',-1),e([8,9],8,'The water O–H pair returns to oxygen.')),
     s('β-Hydroxy aldehyde','[CH3:5][CH:6]([OH:7])[CH2:1][CH:2]=[O:3]','The new hydroxyl group is β to the aldehyde. Dehydration is a separate reaction that can follow aldol addition.'),
   ] },
+  {
+    id:'lanosterol-cyclization',family:'Sterol polycyclization',example:'(S)-2,3-Oxidosqualene → Lanosterol',
+    conditions:'Lanosterol synthase (EC 5.4.99.7)',source:'https://www.rhea-db.org/rhea/14624',
+    stages:[
+      s('Epoxide substrate',mappedEpoxide,'An acidic residue in the active site protonates the epoxide oxygen. The diagram shows the substrate before proton transfer.'),
+      s('Initiate the cyclization',mappedEpoxide.replace('[O:28]','[OH+:28]'),
+        'The protonated epoxide opens. The nearest alkene can supply electron density to form the first carbon ring. The diagram shows only the initiating electron movements.',
+        e([28,29],28,'The epoxide C–O bond pair returns to oxygen.'),e([22,23],29,'The neighboring alkene directs electron density toward the opening ring.',-1)),
+      s('Lanosterol product',mappedLanosterol,
+        'Further ring closures build the tetracyclic skeleton. Hydride shifts, methyl shifts, and deprotonation yield lanosterol. Transient carbocations and individual rearrangements are omitted from this overview.'),
+    ],
+  },
 ]

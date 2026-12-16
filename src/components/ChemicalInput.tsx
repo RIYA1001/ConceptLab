@@ -1,7 +1,9 @@
 import { ArrowRight } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { largeFormulaExample } from '../chemistry/formula'
 import type { InputFormat } from '../chemistry/model'
+import { lookupCompounds } from '../chemistry/pubchem'
+import type { PubChemCompound } from '../chemistry/pubchem'
 
 const formats: { value: InputFormat; label: string }[] = [
   { value: 'auto', label: 'Auto-detect' }, { value: 'name', label: 'Chemical name' }, { value: 'formula', label: 'Formula' },
@@ -21,6 +23,22 @@ type Props = {
 export function ChemicalInput({ value,onChange,format,onFormat,onProcess,busy,action = 'Inspect molecule',label = 'Chemical input',examples = ['Ethanol','Benzene','CuSO4·5H2O',largeFormulaExample] }: Props) {
   const [records,setRecords] = useState<string[]>([])
   const [fileError,setFileError] = useState('')
+  const lookupRequest = useRef<AbortController | null>(null)
+  const [lookup,setLookup] = useState<{ query: string; results?: PubChemCompound[]; error?: string }>()
+  const currentLookup = lookup?.query === value ? lookup : undefined
+  useEffect(() => () => lookupRequest.current?.abort(),[])
+  const lookUp = async () => {
+    lookupRequest.current?.abort()
+    const request = new AbortController()
+    lookupRequest.current = request
+    setLookup({ query:value })
+    try {
+      const results = await lookupCompounds(value,request.signal)
+      if (!request.signal.aborted) setLookup({ query:value,results })
+    } catch {
+      if (!request.signal.aborted) setLookup({ query:value,error:'PubChem is unavailable. Check your connection and try again, or enter a structure as SMILES or a molfile.' })
+    }
+  }
   const loadRecord = (record: string) => { onChange(record); onFormat('molfile'); onProcess(record,'molfile') }
   return <form className="chemical-input" onSubmit={event => { event.preventDefault(); onProcess(value,format) }}>
     <div className="input-layout">
@@ -46,6 +64,18 @@ export function ChemicalInput({ value,onChange,format,onFormat,onProcess,busy,ac
         }
       } catch { setFileError('This file could not be read.') }
     }}/></label>{records.length > 1 && <select aria-label="SD file record" onChange={event => loadRecord(records[Number(event.target.value)])}>{records.map((record,index) => <option key={index} value={index}>Record {index+1} · {record.split(/\r?\n/)[0]}</option>)}</select>}</div>
+    {(format === 'auto' || format === 'name' || format === 'inchi') && <div className="control-row">
+      <button className="chip" disabled={busy || !value.trim() || Boolean(currentLookup && !currentLookup.results && !currentLookup.error)} type="button" onClick={() => void lookUp()}>Look up in PubChem</button>
+      <span className="small muted">Online lookup sends this input to PubChem.</span>
+    </div>}
+    {currentLookup && <div className="input-feedback">
+      {'error' in currentLookup ? <p className="notice error" role="alert">{currentLookup.error}</p> :
+        !currentLookup.results ? <p className="small muted" role="status">Looking up compound records…</p> :
+        !currentLookup.results.length ? <p className="notice" role="status">No PubChem compound matched. Try a different name, CID, or InChI.</p> :
+        <div className="control-row">{currentLookup.results.map(item => <button className="chip" disabled={busy} type="button" key={item.CID} onClick={() => {
+          onChange(item.SMILES); onFormat('smiles'); onProcess(item.SMILES,'smiles')
+        }}>{item.IUPACName || 'PubChem compound'} · CID {item.CID}</button>)}</div>}
+    </div>}
     {!!fileError && <p className="notice error" role="alert">{fileError}</p>}
     {!!examples.length && <div className="control-row"><span className="small muted">Try</span>{examples.map(example => <button key={example} className="chip" disabled={busy} type="button" onClick={() => { onChange(example); onFormat('auto'); onProcess(example,'auto') }}>{example}</button>)}</div>}
   </form>

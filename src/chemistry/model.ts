@@ -10,7 +10,7 @@ export type Molecule = {
   name: string; smiles: string; inchi: string; formula: string; weight: number;
   totalAtoms: number; netCharge: number; donors: number; acceptors: number; rings: number;
   stereoCenters: number; unspecifiedStereoCenters: number; stereoBonds: [number, number, string][];
-  inputCoordinates?: SpatialPoint[]; groups: FunctionalGroup[]; graph: Graph; drawing: Depiction; expanded?: Depiction;
+  inputCoordinates?: SpatialPoint[]; coordinateSource?: string; groups: FunctionalGroup[]; graph: Graph; drawing: Depiction; expanded?: Depiction;
 }
 export type InputFormat = 'auto' | 'name' | 'formula' | 'smiles' | 'inchi' | 'description' | 'molfile'
 export type Selection = { kind: 'atom' | 'bond'; id: number } | null

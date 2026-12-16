@@ -1,3 +1,4 @@
+import lanosterolConformer from './lanosterol-3d.mol?raw'
 import type { MainModule, Mol } from '@rdkit/rdkit'
 import rdkitWasm from '@rdkit/rdkit/RDKit_minimal.wasm?url'
 import { catalog, functionalGroups, normalizeName } from './catalog'
@@ -5,7 +6,7 @@ import { analyzeFormula, formulaCandidate } from './formula'
 import type { InputResult, FormulaResult } from './model'
 import { elements } from './model'
 import type { Atom, Depiction, FunctionalGroup, Graph, InputFormat, Molecule, MoleculeResult, Point } from './model'
-import { conformerCandidates, spatialMolblock } from './geometry'
+import { conformerCandidates, connectedComponents, spatialMolblock } from './geometry'
 import type { Geometry } from './geometry'
 type RDAtom = { z: number; impHs: number; chg: number; isotope: number; stereo: string }
 type RDBond = { bo?: number; stereo?: string; atoms: [number, number] }
@@ -105,18 +106,28 @@ function getInchi(mol: Mol) {
   try { return mol.get_inchi() } catch { return '' }
 }
 
-type Resolved = { source: string; name?: string } | Exclude<MoleculeResult, { molecule: unknown }> | FormulaResult
+type Resolved = { source: string; name?: string; conformer?: string } | Exclude<MoleculeResult, { molecule: unknown }> | FormulaResult
 function resolve(rd: MainModule, input: string, format: InputFormat): Resolved {
   const entries = indexCatalog(rd)
   const normalized = normalizeName(input)
   if (format === 'auto' || format === 'name' || format === 'description') {
     const match = entries.find(entry => (format !== 'description' && [entry.name, ...(entry.aliases ?? [])].some(name => normalizeName(name) === normalized)) ||
       (format !== 'name' && entry.descriptions?.some(description => normalizeName(description) === normalized)))
-    if (match) return { source: match.smiles, name: match.name }
+    if (match) return {
+      source:match.smiles,name:match.name,conformer:match.name === 'Lanosterol' ? lanosterolConformer : undefined,
+    }
   }
   if (format === 'inchi' || (format === 'auto' && /^InChI=/i.test(input))) {
     const match = entries.find(entry => entry.inchi === input)
     return match ? { source: match.smiles, name: match.name } : { error: 'No exact match for this InChI in the local catalog. Enter a SMILES string or a supported name for the same structure.' }
+  }
+  if (format === 'auto' || format === 'formula') {
+    const formulaKey = input.normalize('NFKC').replace(/\s+/g,'').replace(/[·∙]/g,'.')
+    const hydrate = entries.find(entry => entry.formulaAliases?.includes(formulaKey))
+    if (hydrate) return { source:hydrate.smiles,name:hydrate.name }
+  }
+  if (format === 'auto' && /^([A-Z][a-z]?)\s*[‐‑‒–—−≡]\s*([A-Z][a-z]?)$/.test(input)) {
+    return { source:input.replace(/\s+/g,'').replace(/[‐‑‒–—−]/g,'-').replace('≡','#') }
   }
   if (format === 'formula' || (format === 'auto' && formulaCandidate(input))) {
     try {
@@ -125,7 +136,7 @@ function resolve(rd: MainModule, input: string, format: InputFormat): Resolved {
       if (format === 'auto' && !/\d/.test(input)) choices.push({ label:'Interpret as SMILES',value:input,format:'smiles' })
       return { composition,choices }
     } catch (error) {
-      if (format === 'formula' || /[,·]/.test(input)) return { error:error instanceof Error ? error.message : 'Check the formula notation.' }
+      if (format === 'formula' || input.includes('·')) return { error:error instanceof Error ? error.message : 'Check the formula notation.' }
     }
   }
   if (format === 'name' || format === 'description') return { error: 'This name or description has no exact match in the local catalog. Enter a SMILES string to specify the structure.' }
@@ -160,11 +171,12 @@ export async function analyze(raw: string, format: InputFormat = 'auto', options
   const resolved: Resolved = options.internal || molfile ? { source: input } : resolve(rd,input,format)
   if ('error' in resolved) return resolved
   if ('composition' in resolved) return options.composition ? resolved : { error:'This formula specifies composition. Choose a structure or supply SMILES or a molfile for connectivity.',choices:resolved.choices }
-  const molecule = rd.get_mol(resolved.source, '{"removeHs":false,"parseName":false}')
+  const fromPubChem = Boolean(resolved.conformer && !options.compact && !options.mapped)
+  const molecule = rd.get_mol(fromPubChem ? resolved.conformer! : resolved.source, JSON.stringify({ removeHs:fromPubChem,parseName:false }))
   if (!molecule) return { error: 'RDKit could not parse this structure. Check atom symbols, bond notation, ring closures, charges, and valence.' }
   try {
     if (!molecule.is_valid() || !molecule.get_num_atoms()) return { error: 'Enter a molecule containing at least one valid atom.' }
-    const incoming = molfile ? JSON.parse(molecule.get_json()).molecules[0].conformers?.[0] : undefined
+    const incoming = (molfile || fromPubChem) ? JSON.parse(molecule.get_json()).molecules[0].conformers?.[0] : undefined
     const inputCoordinates = incoming?.dim === 3 && incoming.coords.every((p: number[]) => p.length === 3 && p.every(Number.isFinite)) ? incoming.coords : undefined
     molecule.set_new_coords()
     const graph = parseGraph(molecule, options.mapped ?? false)
@@ -187,7 +199,7 @@ export async function analyze(raw: string, format: InputFormat = 'auto', options
       smiles, inchi: getInchi(molecule), formula: formula(graph), weight: descriptors.amw, totalAtoms: descriptors.NumAtoms,
       netCharge: graph.atoms.reduce((sum,atom) => sum + atom.charge,0), donors: descriptors.NumHBD, acceptors: descriptors.NumHBA,
       rings: descriptors.NumRings, stereoCenters: descriptors.NumAtomStereoCenters, unspecifiedStereoCenters: descriptors.NumUnspecifiedAtomStereoCenters, stereoBonds: stereo.CIP_bonds ?? [],
-      inputCoordinates, graph, drawing, expanded, groups: options.compact ? [] : groupsFor(rd,molecule,graph),
+      inputCoordinates, coordinateSource:fromPubChem ? 'PubChem CID 246983' : undefined, graph, drawing, expanded, groups: options.compact ? [] : groupsFor(rd,molecule,graph),
     } }
   } finally { molecule.delete() }
 }
@@ -196,7 +208,7 @@ export async function generateGeometry(molecule: Molecule): Promise<Geometry> {
   if (molecule.inputCoordinates) {
     const points = molecule.inputCoordinates
     const center = [0,1,2].map(axis => points.reduce((sum,p) => sum+p[axis],0)/points.length)
-    return { coordinates:points.map(p => [p[0]-center[0],p[1]-center[1],p[2]-center[2]]), note:'Coordinates supplied by the input record. Only atoms with supplied coordinates are displayed.' }
+    return { coordinates:points.map(p => [p[0]-center[0],p[1]-center[1],p[2]-center[2]]), note:molecule.coordinateSource ? 'Reference conformer from ' + molecule.coordinateSource + '. Only atoms with supplied coordinates are displayed.' : 'Coordinates supplied by the input record. Only atoms with supplied coordinates are displayed.' }
   }
   const result = conformerCandidates(molecule)
   if ('error' in result) return result
@@ -217,7 +229,7 @@ export async function generateGeometry(molecule: Molecule): Promise<Geometry> {
         } finally { model.delete() }
       }
       const note = molecule.unspecifiedStereoCenters ? 'Approximate conformer with one possible arrangement for unspecified stereocenters.' : 'Approximate conformer generated from bond lengths and local geometry.'
-      return { coordinates, note }
+      return { coordinates, note:connectedComponents(result.graph).length > 1 ? 'Approximate component geometry. Fragments are separated schematically; their spacing does not represent crystal packing or coordination.' : note }
     }
   }
   return { error: 'A 3D conformer satisfying the supported geometry and assigned stereochemistry could not be generated. The 2D depiction remains available.' }

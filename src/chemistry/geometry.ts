@@ -34,8 +34,8 @@ function bounds(graph: Graph) {
     const atom = graph.atoms[id]
     const multiple = neighbors.filter(({ bond }) => bond.order >= 2)
     let angle = 109.47
-    if (multiple.some(({ bond }) => bond.order === 3) || multiple.length === 2) angle = 180
-    else if (atom.aromatic || multiple.length === 1 || (atom.element === 'C' && neighbors.length === 3 && atom.charge === 1)) angle = 120
+    if (neighbors.length === 2 && (multiple.some(({ bond }) => bond.order === 3) || multiple.length === 2)) angle = 180
+    else if (atom.aromatic || (multiple.length === 1 && neighbors.length <= 3) || (atom.element === 'C' && neighbors.length === 3 && atom.charge === 1)) angle = 120
     else if (atom.element === 'O') angle = 105
     else if (atom.element === 'N' && neighbors.length === 3) angle = 107
     for (const [index, a] of neighbors.entries()) for (const b of neighbors.slice(index + 1)) {
@@ -89,20 +89,35 @@ function bounds(graph: Graph) {
   return constraints
 }
 
-function components(graph: Graph) {
-  const connected = new Set([0])
-  const queue = [0]
+export function connectedComponents(graph: Graph) {
   const adjacent = neighborhoods(graph)
-  while (queue.length) {
-    for (const { id } of adjacent[queue.pop()!]) if (!connected.has(id)) { connected.add(id); queue.push(id) }
+  const remaining = new Set(graph.atoms.map(atom => atom.id))
+  const groups: number[][] = []
+  for (const id of remaining) {
+    const group = [id]
+    remaining.delete(id)
+    for (const current of group) {
+      for (const neighbor of adjacent[current]) if (remaining.delete(neighbor.id)) group.push(neighbor.id)
+    }
+    groups.push(group)
   }
-  return connected.size === graph.atoms.length
+  return groups
+}
+
+function separateComponents(points: SpatialPoint[], groups: number[][]) {
+  let offset = 0
+  for (const group of groups) {
+    const first = points[group[0]][0]
+    const [min,max] = group.reduce(([low,high],id) => [Math.min(low,points[id][0]),Math.max(high,points[id][0])],[first,first])
+    for (const id of group) points[id][0] += offset-min
+    offset += max-min+4
+  }
 }
 
 export function conformerCandidates(molecule: Molecule): { candidates: SpatialPoint[][]; graph: Graph } | { error: string } {
   const graph = molecule.expanded?.graph ?? molecule.graph
-  if (!graph.atoms.every(atom => atom.element in radii) || graph.bonds.some(bond => ![1,1.5,2,3].includes(bond.order))) return { error: 'This structure contains an element or bond type outside the available geometry model.' }
-  if (!components(graph)) return { error: 'Open an individual connected molecule to generate a 3D model.' }
+  if (graph.bonds.some(bond => !(graph.atoms[bond.a].element in radii) || !(graph.atoms[bond.b].element in radii) || ![1,1.5,2,3].includes(bond.order))) return { error: 'This structure contains an element or bond type outside the available geometry model.' }
+  const components = connectedComponents(graph)
   if (graph.rings.some(ring => ring.length > 8) || graph.rings.some(ring => graph.rings.some(other => other !== ring && ring.filter(id => other.includes(id)).length > 2))) return { error: 'Geometry for large or bridged rings is outside the supported 3D model.' }
   const constraints = bounds(graph)
   const candidates: SpatialPoint[][] = []
@@ -125,6 +140,7 @@ export function conformerCandidates(molecule: Molecule): { candidates: SpatialPo
       }
     }
     if (graph.bonds.every(bond => Math.abs(dist(points[bond.a],points[bond.b])-length(graph.atoms,bond)) < .22)) {
+      if (components.length > 1) separateComponents(points,components)
       const center = [0,1,2].map(axis => points.reduce((sum,point) => sum+point[axis],0)/points.length)
       candidates.push(points.map(point => [point[0]-center[0],point[1]-center[1],point[2]-center[2]]))
       if (!stereo) break

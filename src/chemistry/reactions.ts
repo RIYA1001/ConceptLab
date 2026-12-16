@@ -1,3 +1,4 @@
+import { mappedEpoxide, mappedLanosterol, mappedSqualene } from './advanced-structures'
 import { analyzeMolecule } from './client'
 import type { Graph, Molecule } from './model'
 
@@ -9,6 +10,22 @@ export type Template = {
 }
 
 export const reactionTemplates: Template[] = [
+  {
+    id:'epoxidize-squalene',from:'Squalene',to:'(S)-2,3-Oxidosqualene',family:'Enzymatic epoxidation',
+    reagents:'O₂, squalene monooxygenase, reduced NADPH–hemoprotein reductase',conditions:'Squalene monooxygenase (EC 1.14.14.17)',
+    reactants:mappedSqualene + '.[O:28]=[O:32]',products:mappedEpoxide + '.[OH2:32]',partial:true,
+    conditionTerms:['squalene monooxygenase','squalene epoxidase','oxygen','o2','nadph'],
+    explanation:'Squalene monooxygenase oxidizes a terminal double bond, forming the two C–O bonds of the epoxide. The substrate-focused view omits the reductase.',
+    selectivity:'The enzyme produces the (S)-epoxide used in sterol biosynthesis.',source:'https://iubmb.qmul.ac.uk/enzyme/EC1/14/14/17.html',
+  },
+  {
+    id:'cyclize-oxidosqualene',from:'(S)-2,3-Oxidosqualene',to:'Lanosterol',family:'Enzymatic polycyclization',
+    reagents:'Lanosterol synthase',conditions:'Lanosterol synthase (EC 5.4.99.7)',
+    reactants:mappedEpoxide,products:mappedLanosterol,conditionTerms:['lanosterol synthase','oxidosqualene cyclase'],
+    explanation:'Protonation and opening of the epoxide initiate a carbocation cascade that closes four rings. Hydride and methyl shifts followed by deprotonation give lanosterol.',
+    selectivity:'The enzyme folds the (S)-substrate and directs ring formation and rearrangement to the lanosterol stereochemistry.',
+    source:'https://www.rhea-db.org/rhea/14624',
+  },
   { id:'dehydrate-ethanol',from:'Ethanol',to:'Ethene',family:'Alcohol dehydration',reagents:'Acid catalyst',conditions:'Heating under acidic conditions',
     reactants:'[CH3:1][CH2:2][OH:3]',products:'[CH2:1]=[CH2:2].[OH2:3]',sideOutputs:['Water'],conditionTerms:['acid','heat','h2so4'],
     explanation:'The acid activates the hydroxyl group so it can leave as water. Loss of a β hydrogen and the activated oxygen group gives the carbon–carbon double bond.',selectivity:'Ethanol has only one distinct β carbon. Ether formation can compete under other conditions.',source:book+'17-6-reactions-of-alcohols' },

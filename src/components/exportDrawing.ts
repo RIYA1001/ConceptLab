@@ -7,6 +7,7 @@ export async function exportDrawing(svg: RefObject<SVGSVGElement | null>, title:
   const box = svg.current.viewBox.baseVal
   clone.setAttribute('width',String(box.width))
   clone.setAttribute('height',String(box.height))
+  clone.style.colorScheme = 'light'
   clone.style.color = '#171929'
   clone.querySelectorAll('[data-interface]').forEach(node => node.remove())
   const file = new Blob([new XMLSerializer().serializeToString(clone)],{ type:'image/svg+xml;charset=utf-8' })

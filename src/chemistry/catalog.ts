@@ -1,6 +1,9 @@
-type Record = { name: string; smiles: string; aliases?: string[]; descriptions?: string[] }
+import { advancedStructures } from './advanced-structures'
+
+type Record = { name: string; smiles: string; aliases?: string[]; descriptions?: string[]; formulaAliases?: string[] }
 
 export const catalog: Record[] = [
+  ...advancedStructures,
   { name: 'Methane', smiles: 'C', descriptions: ['one carbon with four hydrogens'] },
   { name: 'Ethane', smiles: 'CC' }, { name: 'Propane', smiles: 'CCC' }, { name: 'Butane', smiles: 'CCCC', aliases: ['n-butane'] },
   { name: '2-Methylpropane', smiles: 'CC(C)C', aliases: ['isobutane'] },

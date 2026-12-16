@@ -9,7 +9,16 @@ export type Highlight = { kind: 'atom' | 'bond'; id: number; tone: 'formed' | 'b
 export type ElectronArrow = { from: Selection; to: Selection; bend?: number; label: string }
 const allowed = new Set(['svg','path','rect','ellipse','circle','line','polyline','polygon','text','tspan','g'])
 const attributes = new Set(['d','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','class','fill','stroke','points','transform','width','height','font-size','font-family','font-weight','text-anchor','opacity','stroke-width','fill-opacity','stroke-opacity'])
-const atomInk: Record<string,string> = { '#FF0000':'#916da5','#0000FF':'#416aa3','#00CC00':'#4f829e','#33CCCC':'#6897ad','#CCCC00':'#697792','#FF7F00':'#8270ab','#7F4C19':'#816484' }
+const atomInk: Record<string,string> = {
+  '#FF0000':'light-dark(#713f88,#e7acfa)', '#0000FF':'light-dark(#315892,#a9c6ff)',
+  '#00CC00':'light-dark(#2c626c,#89d2dc)', '#33CCCC':'light-dark(#32667b,#99d7ee)',
+  '#CCCC00':'light-dark(#4d5e80,#bdc9e4)', '#FF7F00':'light-dark(#634b89,#d8baf7)',
+  '#7F4C19':'light-dark(#66496d,#dfb7e6)',
+}
+const ink = (value: string) => {
+  const color = value.toUpperCase()
+  return atomInk[color] ?? (/^#[0-9A-F]{3,8}$/.test(color) ? 'currentColor' : value)
+}
 const styleKeys = new Set(['fill','fill-rule','fill-opacity','stroke','stroke-width','stroke-opacity','stroke-linecap','stroke-linejoin','stroke-dasharray','font-size','font-family','font-weight','text-anchor'])
 const styleValue = /^[#\w.,% -]+$/
 
@@ -26,10 +35,11 @@ function sanitize(svg: string) {
         const safe = attr.value.split(';').flatMap(declaration => {
           const [key,value] = declaration.split(':').map(part => part.trim())
           if (!value || !styleKeys.has(key) || !styleValue.test(value)) return []
-          return [key + ':' + ((key === 'fill' || key === 'stroke') && value.toUpperCase() === '#000000' ? 'currentColor' : atomInk[value.toUpperCase()] ?? value)]
+          return [key + ':' + (key === 'fill' || key === 'stroke' ? ink(value) : value)]
         })
         element.setAttribute('style',safe.join(';'))
       } else if (!attributes.has(attr.name) || /url\s*\(/i.test(attr.value)) element.removeAttribute(attr.name)
+      else if (attr.name === 'fill' || attr.name === 'stroke') element.setAttribute(attr.name,ink(attr.value))
     }
   }
   clean(root)
