@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, ChevronRight, CircleHelp, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings2, Sun, X } from 'lucide-react'
 import { navigation } from './navigation'
 import { Explore } from './pages/Explore'
@@ -20,6 +20,13 @@ function subscribeTheme(change: () => void) {
   return () => media.removeEventListener('change',change)
 }
 const systemDark = () => window.matchMedia(darkQuery).matches
+
+function LegacyVisualizer() {
+  const location = useLocation()
+  const params = new URLSearchParams(location.search)
+  if (!params.has('view')) params.set('view','3d')
+  return <Navigate replace to={'/molecular-lab?' + params}/>
+}
 
 function Workspace() {
   const location = useLocation()
@@ -99,7 +106,7 @@ function Workspace() {
             <Route path="/molecular-lab" element={<MolecularLab key="lab"/>}/>
             <Route path="/transformations" element={<TransformationLab/>}/>
             <Route path="/mechanisms" element={<Mechanisms/>}/>
-            <Route path="/visualizer" element={<MolecularLab key="visualizer" visualizer/>}/>
+            <Route path="/visualizer" element={<LegacyVisualizer/>}/>
             <Route path="/structure-builder" element={<StructureBuilder/>}/>
             <Route path="/learn" element={<Library key="learn"/>}/>
             <Route path="/reference" element={<Library key="reference" reference/>}/>

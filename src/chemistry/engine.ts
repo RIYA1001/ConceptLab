@@ -1,6 +1,8 @@
 import type { MainModule, Mol } from '@rdkit/rdkit'
 import rdkitWasm from '@rdkit/rdkit/RDKit_minimal.wasm?url'
 import { catalog, functionalGroups, normalizeName } from './catalog'
+import { analyzeFormula, formulaCandidate } from './formula'
+import type { InputResult, FormulaResult } from './model'
 import { elements } from './model'
 import type { Atom, Depiction, FunctionalGroup, Graph, InputFormat, Molecule, MoleculeResult, Point } from './model'
 import { conformerCandidates, spatialMolblock } from './geometry'
@@ -78,14 +80,15 @@ function depict(mol: Mol, graph: Graph, structural = false): Depiction {
   return { svg, points, width, height, graph }
 }
 
-type CatalogEntry = typeof catalog[number] & { formula: string; inchi: string; canonical: string }
+type CatalogEntry = typeof catalog[number] & { formula: string; charge: string; inchi: string; canonical: string }
 let catalogEntries: CatalogEntry[] | undefined
 function indexCatalog(rd: MainModule) {
   catalogEntries ??= catalog.flatMap(entry => {
     const molecule = rd.get_mol(entry.smiles, '{"removeHs":false}')
     if (!molecule) return []
     try {
-      return [{ ...entry, canonical: molecule.get_smiles(), formula: formula(parseGraph(molecule,false)), inchi: getInchi(molecule) }]
+      const graph = parseGraph(molecule,false)
+      return [{ ...entry, canonical: molecule.get_smiles(), formula: formula(graph), charge:String(graph.atoms.reduce((sum,atom) => sum+atom.charge,0)), inchi: getInchi(molecule) }]
     } finally { molecule.delete() }
   })
   return catalogEntries
@@ -95,18 +98,7 @@ function getInchi(mol: Mol) {
   try { return mol.get_inchi() } catch { return '' }
 }
 
-function matchFormula(value: string) {
-  const matches = [...value.matchAll(/([A-Z][a-z]?)(\d*)/g)]
-  if (matches.map(match => match[0]).join('') !== value || !matches.length) return null
-  const counts = new Map<string, number>()
-  for (const [, element, count] of matches) {
-    if (!elements.includes(element) || counts.has(element) || count === '0') return null
-    counts.set(element, Number(count || 1))
-  }
-  return [...counts.entries()].sort().map(([element,count]) => element + count).join(',')
-}
-
-type Resolved = { source: string; name?: string } | Exclude<MoleculeResult, { molecule: unknown }>
+type Resolved = { source: string; name?: string } | Exclude<MoleculeResult, { molecule: unknown }> | FormulaResult
 function resolve(rd: MainModule, input: string, format: InputFormat): Resolved {
   const entries = indexCatalog(rd)
   const normalized = normalizeName(input)
@@ -119,13 +111,14 @@ function resolve(rd: MainModule, input: string, format: InputFormat): Resolved {
     const match = entries.find(entry => entry.inchi === input)
     return match ? { source: match.smiles, name: match.name } : { error: 'No exact match for this InChI in the local catalog. Enter a SMILES string or a supported name for the same structure.' }
   }
-  const normalizedFormula = input.normalize('NFKC')
-  const signature = matchFormula(normalizedFormula)
-  if (format === 'formula' || (format === 'auto' && signature && (/\d/.test(normalizedFormula) || normalizedFormula === 'CO'))) {
-    const matches = signature ? entries.filter(entry => matchFormula(entry.formula) === signature) : []
-    return {
-      error: signature ? 'A molecular formula gives atom counts. Choose a catalog structure or enter its name or SMILES to specify connectivity.' : 'Enter a molecular formula with element symbols and atom counts, such as C₂H₆O.',
-      choices: [...matches.map(entry => ({ label: entry.name, value: entry.smiles, format: 'smiles' as const })), ...(format === 'auto' && !/\d/.test(normalizedFormula) ? [{ label: 'Interpret as SMILES', value: input, format: 'smiles' as const }] : [])],
+  if (format === 'formula' || (format === 'auto' && formulaCandidate(input))) {
+    try {
+      const composition = analyzeFormula(input)
+      const choices = entries.filter(entry => entry.formula === composition.formula && entry.charge === composition.charge).map(entry => ({ label:entry.name,value:entry.smiles,format:'smiles' as const }))
+      if (format === 'auto' && !/\d/.test(input)) choices.push({ label:'Interpret as SMILES',value:input,format:'smiles' })
+      return { composition,choices }
+    } catch (error) {
+      if (format === 'formula' || /[,·]/.test(input)) return { error:error instanceof Error ? error.message : 'Check the formula notation.' }
     }
   }
   if (format === 'name' || format === 'description') return { error: 'This name or description has no exact match in the local catalog. Enter a SMILES string to specify the structure.' }
@@ -135,7 +128,7 @@ function resolve(rd: MainModule, input: string, format: InputFormat): Resolved {
 }
 
 function groupsFor(rd: MainModule, mol: Mol, graph: Graph): FunctionalGroup[] {
-  const matches = functionalGroups.flatMap(group => {
+  const matches: FunctionalGroup[] = functionalGroups.flatMap(group => {
     const query = rd.get_qmol(group.smarts)
     if (!query) return []
     try {
@@ -149,20 +142,21 @@ function groupsFor(rd: MainModule, mol: Mol, graph: Graph): FunctionalGroup[] {
   return matches
 }
 
-export type AnalyzeOptions = { internal?: boolean; mapped?: boolean; compact?: boolean }
+export type AnalyzeOptions = { internal?: boolean; mapped?: boolean; compact?: boolean; composition?: boolean }
 
-export async function analyze(raw: string, format: InputFormat = 'auto', options: AnalyzeOptions = {}): Promise<MoleculeResult> {
-  const input = raw.trim()
+export async function analyze(raw: string, format: InputFormat = 'auto', options: AnalyzeOptions = {}): Promise<InputResult> {
+  const molfile = /V(?:2000|3000)\s*[\r\n]/.test(raw) && raw.includes('M  END')
+  const input = molfile ? raw.trimEnd() : raw.trim()
+  if (molfile && /\$\$\$\$\s*\S/.test(input)) return { error:'Select one record from this multi-record SD file to inspect it.' }
   if (!input) return { error: 'Enter a chemical name, formula, or SMILES string.' }
-  if (input.length > (options.internal ? 48_000 : 1600)) return { error: 'This input exceeds the supported size for the molecular workspace.' }
   const rd = await loadRDKit()
-  const resolved: Resolved = options.internal ? { source: input } : resolve(rd,input,format)
+  const resolved: Resolved = options.internal || molfile ? { source: input } : resolve(rd,input,format)
   if ('error' in resolved) return resolved
+  if ('composition' in resolved) return options.composition ? resolved : { error:'This formula specifies composition. Choose a structure or supply SMILES or a molfile for connectivity.',choices:resolved.choices }
   const molecule = rd.get_mol(resolved.source, '{"removeHs":false,"parseName":false}')
   if (!molecule) return { error: 'RDKit could not parse this structure. Check atom symbols, bond notation, ring closures, charges, and valence.' }
   try {
     if (!molecule.is_valid() || !molecule.get_num_atoms()) return { error: 'Enter a molecule containing at least one valid atom.' }
-    if (molecule.get_num_atoms() > 160) return { error: 'The interactive canvas supports up to 160 explicit atoms per input.' }
     molecule.set_new_coords()
     const graph = parseGraph(molecule, options.mapped ?? false)
     const drawing = depict(molecule,graph)
@@ -171,10 +165,8 @@ export async function analyze(raw: string, format: InputFormat = 'auto', options
       const withH = rd.get_mol(molecule.add_hs(), '{"removeHs":false}')
       if (withH) {
         try {
-          if (withH.get_num_atoms() <= 330) {
-            withH.set_new_coords()
-            expanded = depict(withH,parseGraph(withH,options.mapped ?? false),true)
-          }
+          withH.set_new_coords()
+          expanded = depict(withH,parseGraph(withH,options.mapped ?? false),true)
         } finally { withH.delete() }
       }
     }

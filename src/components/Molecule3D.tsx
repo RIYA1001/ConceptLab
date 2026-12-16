@@ -55,14 +55,14 @@ function Scene({ molecule,coordinates,hydrogen,representation,selection,onSelect
         const a = from.clone().add(shift)
         const b = to.clone().add(shift)
         const mid = a.clone().lerp(b,.5)
-        return <group key={offset}><Cylinder from={a} to={mid} radius={offsets.length > 1 ? radius*.7 : radius} color={selected ? '#66dc94' : elementColors[graph.atoms[bond.a].element] ?? '#88919d'} onSelect={onPick}/><Cylinder from={mid} to={b} radius={offsets.length > 1 ? radius*.7 : radius} color={selected ? '#66dc94' : elementColors[graph.atoms[bond.b].element] ?? '#88919d'} onSelect={onPick}/></group>
+        return <group key={offset}><Cylinder from={a} to={mid} radius={offsets.length > 1 ? radius*.7 : radius} color={selected ? '#818ac1' : elementColors[graph.atoms[bond.a].element] ?? '#88909d'} onSelect={onPick}/><Cylinder from={mid} to={b} radius={offsets.length > 1 ? radius*.7 : radius} color={selected ? '#818ac1' : elementColors[graph.atoms[bond.b].element] ?? '#88909d'} onSelect={onPick}/></group>
       })}</group>
     })}
     {atoms.map(atom => {
       const selected = selection?.kind === 'atom' && selection.id === atom.id
       const size = representation === 'space' ? vdw[atom.element] ?? 1.7 : representation === 'stick' ? .13 : atom.element === 'H' ? .23 : .36
       return <mesh key={atom.id} position={points[atom.id]} onClick={event => { event.stopPropagation(); onSelect({ kind:'atom',id:atom.id }) }}>
-        <sphereGeometry args={[size,24,16]}/><meshStandardMaterial color={elementColors[atom.element] ?? '#88919d'} emissive={selected ? '#2a9b5e' : '#000000'} emissiveIntensity={selected ? .95 : 0} roughness={.36}/>
+        <sphereGeometry args={[size,24,16]}/><meshStandardMaterial color={elementColors[atom.element] ?? '#88909d'} emissive={selected ? '#414a84' : '#000000'} emissiveIntensity={selected ? .95 : 0} roughness={.36}/>
       </mesh>
     })}
   </>

@@ -11,11 +11,11 @@ function BenzeneArtwork() {
   return <div className="hero-artwork">
     <svg className="molecule-hero" viewBox="0 0 366 257" role="group" aria-label="Interactive benzene model">
       <defs>
-        <radialGradient id="hero-carbon" cx="30%" cy="22%" r="76%"><stop stopColor="#def7da"/><stop offset=".34" stopColor="#9dddaf"/><stop offset=".74" stopColor="#3b9771"/><stop offset="1" stopColor="#206149"/></radialGradient>
-        <radialGradient id="hero-hydrogen" cx="32%" cy="25%" r="78%"><stop stopColor="#f0fff0"/><stop offset=".45" stopColor="#b9d9ca"/><stop offset="1" stopColor="#638e7f"/></radialGradient>
-        <linearGradient id="hero-bond" x2="0" y2="1"><stop stopColor="#a6d8bd"/><stop offset="1" stopColor="#4f917a"/></linearGradient>
+        <radialGradient id="hero-carbon" cx="30%" cy="22%" r="76%"><stop stopColor="#e1e3f0"/><stop offset=".34" stopColor="#a7add3"/><stop offset=".74" stopColor="#45628d"/><stop offset="1" stopColor="#2b3c56"/></radialGradient>
+        <radialGradient id="hero-hydrogen" cx="32%" cy="25%" r="78%"><stop stopColor="#f5f6fa"/><stop offset=".45" stopColor="#b9bdd9"/><stop offset="1" stopColor="#63748e"/></radialGradient>
+        <linearGradient id="hero-bond" x2="0" y2="1"><stop stopColor="#a9afd5"/><stop offset="1" stopColor="#4f6991"/></linearGradient>
       </defs>
-      <g fill="none" stroke="#a5d3b4" opacity=".23"><ellipse cx="181" cy="125" rx="161" ry="111" strokeDasharray="2 6"/><path d="M181 5v242M12 125h338" strokeDasharray="3 6"/><ellipse cx="181" cy="125" rx="106" ry="79"/></g>
+      <g fill="none" stroke="#a5abd3" opacity=".23"><ellipse cx="181" cy="125" rx="161" ry="111" strokeDasharray="2 6"/><path d="M181 5v242M12 125h338" strokeDasharray="3 6"/><ellipse cx="181" cy="125" rx="106" ry="79"/></g>
       <g stroke="url(#hero-bond)" strokeLinecap="round">
         {ring.map(([x,y], index) => <line key={'h' + index} x1={x} y1={y} x2={hydrogens[index][0]} y2={hydrogens[index][1]} strokeWidth="6"/>)}
         {ring.map(([x,y], index) => {
@@ -25,8 +25,8 @@ function BenzeneArtwork() {
       </g>
       {hydrogens.map(([x,y], index) => <circle key={index} cx={x} cy={y} r="10" fill="url(#hero-hydrogen)"/>)}
       {ring.map(([x,y], index) => <g key={index} role="button" tabIndex={0} aria-label={'Select carbon ' + (index + 1)} aria-pressed={picked === index} className="hero-atom" onClick={() => setPicked(picked === index ? null : index)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setPicked(picked === index ? null : index) } }}>
-        <circle cx={x} cy={y} r="23" fill={picked === index ? '#f3e1ae' : 'transparent'} opacity=".7"/>
-        <circle cx={x} cy={y} r="17" fill="url(#hero-carbon)" stroke={picked === index ? '#e8f4cd' : '#a6dfbb'} strokeOpacity=".55"/>
+        <circle cx={x} cy={y} r="23" fill={picked === index ? '#c1c5e0' : 'transparent'} opacity=".7"/>
+        <circle cx={x} cy={y} r="17" fill="url(#hero-carbon)" stroke={picked === index ? '#d6d9eb' : '#aeb3d7'} strokeOpacity=".55"/>
       </g>)}
     </svg>
     <div className="hero-art-label"><span className="molecule-dot"/><span>{picked === null ? 'Benzene' : 'Carbon ' + (picked + 1) + ' · aromatic sp²'}</span><span className="molecule-formula">C₆H₆</span>{picked !== null && <button onClick={() => setPicked(null)} aria-label="Reset atom selection"><RotateCcw size={14}/></button>}</div>

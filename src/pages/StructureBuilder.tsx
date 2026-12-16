@@ -8,7 +8,7 @@ import type { EditorGraph } from '../chemistry/editor'
 import { bondName, elementColors } from '../chemistry/model'
 import type { BondOrder, InputFormat, MoleculeResult, Point, Selection } from '../chemistry/model'
 import { ChemicalInput } from '../components/ChemicalInput'
-import { exportDrawing } from '../components/Molecule2D'
+import { exportDrawing } from '../components/exportDrawing'
 import { WorkspaceHeading } from '../components/WorkspaceHeading'
 import { useSession } from '../state/session'
 
@@ -189,7 +189,7 @@ export default function StructureBuilder() {
             const normal = [-(b[1]-a[1])/d,(b[0]-a[0])/d]
             const offsets = bond.order === 3 ? [-5,0,5] : bond.order === 2 || bond.order === 1.5 ? [-3,3] : [0]
             return <g key={bond.id}>
-              {offsets.map((offset,index) => <line key={offset} x1={a[0]+normal[0]*offset} y1={a[1]+normal[1]*offset} x2={b[0]+normal[0]*offset} y2={b[1]+normal[1]*offset} stroke={selection?.kind === 'bond' && selection.id === bond.id ? '#31956b' : 'currentColor'} strokeWidth="2.7" strokeDasharray={bond.aromatic && index === 1 ? '4 4' : undefined}/>)}
+              {offsets.map((offset,index) => <line key={offset} x1={a[0]+normal[0]*offset} y1={a[1]+normal[1]*offset} x2={b[0]+normal[0]*offset} y2={b[1]+normal[1]*offset} stroke={selection?.kind === 'bond' && selection.id === bond.id ? '#414a85' : 'currentColor'} strokeWidth="2.7" strokeDasharray={bond.aromatic && index === 1 ? '4 4' : undefined}/>)}
               <line data-interface="" className="bond-hit" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth="17" tabIndex={0} role="button" aria-label={bondName(bond.order) + ' bond ' + (bond.id+1)} onClick={() => selectBond(bond.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectBond(bond.id) } }}/>
             </g>
           })}
@@ -197,8 +197,8 @@ export default function StructureBuilder() {
             const point = positions.get(atom.id)!
             const picked = selection?.kind === 'atom' && selection.id === atom.id
             const color = ['C','H'].includes(atom.element) ? 'currentColor' : elementColors[atom.element] ?? 'currentColor'
-            return <g key={atom.id}><circle cx={point[0]} cy={point[1]} r="15" fill="#f8faf0" fillOpacity=".91" stroke={invalid.includes(atom.id) ? '#d94659' : picked ? '#31956b' : '#bdccc1'} strokeWidth={picked || invalid.includes(atom.id) ? 2.5 : 1}/>
-              <text x={point[0]} y={point[1]} dy=".35em" textAnchor="middle" fontSize="15" fontWeight="700" fill={color === 'currentColor' ? '#273e33' : color} pointerEvents="none">{atom.element}</text>
+            return <g key={atom.id}><circle cx={point[0]} cy={point[1]} r="15" fill="#f2f3f8" fillOpacity=".91" stroke={invalid.includes(atom.id) ? '#d94659' : picked ? '#414a85' : '#bdbfcc'} strokeWidth={picked || invalid.includes(atom.id) ? 2.5 : 1}/>
+              <text x={point[0]} y={point[1]} dy=".35em" textAnchor="middle" fontSize="15" fontWeight="700" fill={color === 'currentColor' ? '#272a3e' : color} pointerEvents="none">{atom.element}</text>
               {atom.charge !== 0 && <text x={point[0]+14} y={point[1]-12} fontSize="12" fontWeight="700" fill="currentColor">{atom.charge > 0 ? '+' : '−'}{Math.abs(atom.charge) === 1 ? '' : Math.abs(atom.charge)}</text>}
               <circle data-interface="" cx={point[0]} cy={point[1]} r="20" fill="transparent" className="atom-hit" tabIndex={0} role="button" aria-label={'Atom ' + (atom.id+1) + ', ' + atom.element} aria-pressed={picked} onPointerDown={event => startMove(event,atom.id)} onClick={() => selectAtom(atom.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectAtom(atom.id) } }}/>
             </g>
@@ -206,7 +206,7 @@ export default function StructureBuilder() {
         </svg>
       </div>
       <div className="canvas-toolbar">
-        <div className="control-row"><button className="button primary" disabled={busy || !graph.atoms.length} onClick={() => void validate()}><Check size={16}/> Validate structure</button>{currentResult && 'molecule' in currentResult && <Link className="button" to={'/visualizer?view=3d&input=' + encodeURIComponent(currentResult.molecule.smiles)}><AtomIcon size={16}/> Open in 3D</Link>}</div>
+        <div className="control-row"><button className="button primary" disabled={busy || !graph.atoms.length} onClick={() => void validate()}><Check size={16}/> Validate structure</button>{currentResult && 'molecule' in currentResult && <Link className="button" to={'/molecular-lab?view=3d&format=smiles&input=' + encodeURIComponent(currentResult.molecule.smiles)}><AtomIcon size={16}/> Open in 3D</Link>}</div>
         <div className="control-row">{(['svg','png'] as const).map(kind => <button className="chip" key={kind} disabled={!graph.atoms.length} onClick={() => { setExportError(''); void exportDrawing(svg,'ConceptLab structure',kind).catch(() => setExportError('The browser could not export this drawing.')) }}><Download size={14}/> {kind.toUpperCase()}</button>)}</div>
       </div>
     </section>

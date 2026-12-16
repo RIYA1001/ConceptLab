@@ -1,9 +1,9 @@
 import type { AnalyzeOptions } from './engine'
 import type { Geometry } from './geometry'
-import type { InputFormat, Molecule, MoleculeResult } from './model'
+import type { InputFormat, InputResult, Molecule, MoleculeResult } from './model'
 import type { ChemistryRequest } from './worker'
 
-type Response = Geometry | MoleculeResult
+type Response = Geometry | InputResult
 let worker: Worker | undefined
 let sequence = 0
 const pending = new Map<number, (value: Response) => void>()
@@ -45,4 +45,8 @@ export function analyzeMolecule(input: string, format: InputFormat = 'auto', opt
 
 export function modelGeometry(molecule: Molecule) {
   return request({ operation: 'geometry',molecule }) as Promise<Geometry>
+}
+
+export function analyzeInput(input: string, format: InputFormat) {
+  return request({ operation:'analyze',input,format,options:{ composition:true } }) as Promise<InputResult>
 }

@@ -1,0 +1,474 @@
+[
+  {
+    "symbol": "H",
+    "appearance": "colorless gas"
+  },
+  {
+    "symbol": "He",
+    "appearance": "colorless gas, exhibiting a red-orange glow when placed in a high-voltage electric field"
+  },
+  {
+    "symbol": "Li",
+    "appearance": "silvery-white"
+  },
+  {
+    "symbol": "Be",
+    "appearance": "white-gray metallic"
+  },
+  {
+    "symbol": "B",
+    "appearance": "black-brown"
+  },
+  {
+    "symbol": "C",
+    "appearance": null
+  },
+  {
+    "symbol": "N",
+    "appearance": "colorless gas, liquid or solid"
+  },
+  {
+    "symbol": "O",
+    "appearance": null
+  },
+  {
+    "symbol": "F",
+    "appearance": null
+  },
+  {
+    "symbol": "Ne",
+    "appearance": "colorless gas exhibiting an orange-red glow when placed in a high voltage electric field"
+  },
+  {
+    "symbol": "Na",
+    "appearance": "silvery white metallic"
+  },
+  {
+    "symbol": "Mg",
+    "appearance": "shiny grey solid"
+  },
+  {
+    "symbol": "Al",
+    "appearance": "silvery gray metallic"
+  },
+  {
+    "symbol": "Si",
+    "appearance": "crystalline, reflective with bluish-tinged faces"
+  },
+  {
+    "symbol": "P",
+    "appearance": "colourless, waxy white, yellow, scarlet, red, violet, black"
+  },
+  {
+    "symbol": "S",
+    "appearance": "lemon yellow sintered microcrystals"
+  },
+  {
+    "symbol": "Cl",
+    "appearance": "pale yellow-green gas"
+  },
+  {
+    "symbol": "Ar",
+    "appearance": "colorless gas exhibiting a lilac/violet glow when placed in a high voltage electric field"
+  },
+  {
+    "symbol": "K",
+    "appearance": "silvery gray"
+  },
+  {
+    "symbol": "Ca",
+    "appearance": null
+  },
+  {
+    "symbol": "Sc",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Ti",
+    "appearance": "silvery grey-white metallic"
+  },
+  {
+    "symbol": "V",
+    "appearance": "blue-silver-grey metal"
+  },
+  {
+    "symbol": "Cr",
+    "appearance": "silvery metallic"
+  },
+  {
+    "symbol": "Mn",
+    "appearance": "silvery metallic"
+  },
+  {
+    "symbol": "Fe",
+    "appearance": "lustrous metallic with a grayish tinge"
+  },
+  {
+    "symbol": "Co",
+    "appearance": "hard lustrous gray metal"
+  },
+  {
+    "symbol": "Ni",
+    "appearance": "lustrous, metallic, and silver with a gold tinge"
+  },
+  {
+    "symbol": "Cu",
+    "appearance": "red-orange metallic luster"
+  },
+  {
+    "symbol": "Zn",
+    "appearance": "silver-gray"
+  },
+  {
+    "symbol": "Ga",
+    "appearance": "silver-white"
+  },
+  {
+    "symbol": "Ge",
+    "appearance": "grayish-white"
+  },
+  {
+    "symbol": "As",
+    "appearance": "metallic grey"
+  },
+  {
+    "symbol": "Se",
+    "appearance": "black, red, and gray (not pictured) allotropes"
+  },
+  {
+    "symbol": "Br",
+    "appearance": null
+  },
+  {
+    "symbol": "Kr",
+    "appearance": "colorless gas, exhibiting a whitish glow in a high electric field"
+  },
+  {
+    "symbol": "Rb",
+    "appearance": "grey white"
+  },
+  {
+    "symbol": "Sr",
+    "appearance": null
+  },
+  {
+    "symbol": "Y",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Zr",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Nb",
+    "appearance": "gray metallic, bluish when oxidized"
+  },
+  {
+    "symbol": "Mo",
+    "appearance": "gray metallic"
+  },
+  {
+    "symbol": "Tc",
+    "appearance": "shiny gray metal"
+  },
+  {
+    "symbol": "Ru",
+    "appearance": "silvery white metallic"
+  },
+  {
+    "symbol": "Rh",
+    "appearance": "silvery white metallic"
+  },
+  {
+    "symbol": "Pd",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Ag",
+    "appearance": "lustrous white metal"
+  },
+  {
+    "symbol": "Cd",
+    "appearance": "silvery bluish-gray metallic"
+  },
+  {
+    "symbol": "In",
+    "appearance": "silvery lustrous gray"
+  },
+  {
+    "symbol": "Sn",
+    "appearance": "silvery-white (beta, β) or gray (alpha, α)"
+  },
+  {
+    "symbol": "Sb",
+    "appearance": "silvery lustrous gray"
+  },
+  {
+    "symbol": "Te",
+    "appearance": null
+  },
+  {
+    "symbol": "I",
+    "appearance": "lustrous metallic gray, violet as a gas"
+  },
+  {
+    "symbol": "Xe",
+    "appearance": "colorless gas, exhibiting a blue glow when placed in a high voltage electric field"
+  },
+  {
+    "symbol": "Cs",
+    "appearance": "silvery gold"
+  },
+  {
+    "symbol": "Ba",
+    "appearance": null
+  },
+  {
+    "symbol": "La",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Ce",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Pr",
+    "appearance": "grayish white"
+  },
+  {
+    "symbol": "Nd",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Pm",
+    "appearance": "metallic"
+  },
+  {
+    "symbol": "Sm",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Eu",
+    "appearance": null
+  },
+  {
+    "symbol": "Gd",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Tb",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Dy",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Ho",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Er",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Tm",
+    "appearance": "silvery gray"
+  },
+  {
+    "symbol": "Yb",
+    "appearance": null
+  },
+  {
+    "symbol": "Lu",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Hf",
+    "appearance": "steel gray"
+  },
+  {
+    "symbol": "Ta",
+    "appearance": "gray blue"
+  },
+  {
+    "symbol": "W",
+    "appearance": "grayish white, lustrous"
+  },
+  {
+    "symbol": "Re",
+    "appearance": "silvery-grayish"
+  },
+  {
+    "symbol": "Os",
+    "appearance": "silvery, blue cast"
+  },
+  {
+    "symbol": "Ir",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Pt",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Au",
+    "appearance": "metallic yellow"
+  },
+  {
+    "symbol": "Hg",
+    "appearance": "silvery"
+  },
+  {
+    "symbol": "Tl",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Pb",
+    "appearance": "metallic gray"
+  },
+  {
+    "symbol": "Bi",
+    "appearance": "lustrous silver"
+  },
+  {
+    "symbol": "Po",
+    "appearance": "silvery"
+  },
+  {
+    "symbol": "At",
+    "appearance": "unknown, probably metallic"
+  },
+  {
+    "symbol": "Rn",
+    "appearance": "colorless gas, occasionally glows green or red in discharge tubes"
+  },
+  {
+    "symbol": "Fr",
+    "appearance": null
+  },
+  {
+    "symbol": "Ra",
+    "appearance": "silvery white metallic"
+  },
+  {
+    "symbol": "Ac",
+    "appearance": null
+  },
+  {
+    "symbol": "Th",
+    "appearance": "silvery, often with black tarnish"
+  },
+  {
+    "symbol": "Pa",
+    "appearance": "bright, silvery metallic luster"
+  },
+  {
+    "symbol": "U",
+    "appearance": null
+  },
+  {
+    "symbol": "Np",
+    "appearance": "silvery metallic"
+  },
+  {
+    "symbol": "Pu",
+    "appearance": "silvery white, tarnishing to dark gray in air"
+  },
+  {
+    "symbol": "Am",
+    "appearance": "silvery white"
+  },
+  {
+    "symbol": "Cm",
+    "appearance": "silvery metallic, glows purple in the dark"
+  },
+  {
+    "symbol": "Bk",
+    "appearance": "silvery"
+  },
+  {
+    "symbol": "Cf",
+    "appearance": "silvery"
+  },
+  {
+    "symbol": "Es",
+    "appearance": "silver-colored"
+  },
+  {
+    "symbol": "Fm",
+    "appearance": null
+  },
+  {
+    "symbol": "Md",
+    "appearance": null
+  },
+  {
+    "symbol": "No",
+    "appearance": null
+  },
+  {
+    "symbol": "Lr",
+    "appearance": null
+  },
+  {
+    "symbol": "Rf",
+    "appearance": null
+  },
+  {
+    "symbol": "Db",
+    "appearance": null
+  },
+  {
+    "symbol": "Sg",
+    "appearance": null
+  },
+  {
+    "symbol": "Bh",
+    "appearance": null
+  },
+  {
+    "symbol": "Hs",
+    "appearance": null
+  },
+  {
+    "symbol": "Mt",
+    "appearance": null
+  },
+  {
+    "symbol": "Ds",
+    "appearance": null
+  },
+  {
+    "symbol": "Rg",
+    "appearance": null
+  },
+  {
+    "symbol": "Cn",
+    "appearance": null
+  },
+  {
+    "symbol": "Nh",
+    "appearance": null
+  },
+  {
+    "symbol": "Fl",
+    "appearance": null
+  },
+  {
+    "symbol": "Mc",
+    "appearance": null
+  },
+  {
+    "symbol": "Lv",
+    "appearance": null
+  },
+  {
+    "symbol": "Ts",
+    "appearance": null
+  },
+  {
+    "symbol": "Og",
+    "appearance": null
+  }
+]

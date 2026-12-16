@@ -1,9 +1,10 @@
+import { FormulaReport } from '../components/FormulaReport'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronDown, FlaskConical, Orbit } from 'lucide-react'
-import { analyzeMolecule } from '../chemistry/client'
+import { ChevronDown, FlaskConical } from 'lucide-react'
+import { analyzeInput } from '../chemistry/client'
 import { bondName, formatFormula } from '../chemistry/model'
-import type { Graph, InputFormat, Molecule, MoleculeResult, Selection } from '../chemistry/model'
+import type { Graph, InputFormat, Molecule, InputResult, Selection } from '../chemistry/model'
 import { ChemicalInput } from '../components/ChemicalInput'
 import { Molecule2D } from '../components/Molecule2D'
 import { WorkspaceHeading } from '../components/WorkspaceHeading'
@@ -44,26 +45,27 @@ function MoleculeProperties({ molecule,graph,selection,group,setGroup }: { molec
   </details>
 }
 
-function Lab({ preferred, visualizer, mode }: { preferred: string; visualizer: boolean; mode: '2d' | '3d' }) {
-  const key = visualizer ? 'visualizer' : 'molecular-lab'
+function Lab({ preferred, mode, requestedFormat }: { preferred: string; mode: '2d' | '3d'; requestedFormat: InputFormat }) {
+  const key = 'molecular-lab'
   const previous = useSession(state => state.inputs[key])
   const storedFormat = useSession(state => state.inputs[key + '-format']) as InputFormat | undefined
   const setInput = useSession(state => state.setInput)
   const { hydrogens,setHydrogens,representation,setRepresentation } = useSession()
-  const [initial] = useState<{ input: string; format: InputFormat }>(() => ({ input:preferred || previous || 'Benzene',format:preferred ? 'auto' : storedFormat ?? 'auto' }))
+  const [initial] = useState<{ input: string; format: InputFormat }>(() => ({ input:preferred || previous || 'Benzene',format:preferred ? requestedFormat : storedFormat ?? 'auto' }))
   const [value,setValue] = useState(initial.input)
   const [format,setFormat] = useState(initial.format)
   const [view,setView] = useState(mode)
-  const [response,setResponse] = useState<MoleculeResult>()
+  const [response,setResponse] = useState<InputResult>()
   const [busy,setBusy] = useState(true)
   const [selection,setSelection] = useState<Selection>(null)
   const [group,setGroup] = useState('')
   const serial = useRef(0)
 
   useEffect(() => {
+    let mounted = true
     const request = ++serial.current
-    void analyzeMolecule(initial.input,initial.format).then(result => { if (request === serial.current) { setResponse(result); setBusy(false) } })
-    return () => { serial.current++ }
+    void analyzeInput(initial.input,initial.format).then(result => { if (mounted && request === serial.current) { setResponse(result); setBusy(false) } })
+    return () => { mounted = false }
   },[initial])
 
   const process = (input: string, kind: InputFormat) => {
@@ -73,16 +75,17 @@ function Lab({ preferred, visualizer, mode }: { preferred: string; visualizer: b
     setSelection(null)
     setInput(key,input)
     setInput(key + '-format',kind)
-    void analyzeMolecule(input,kind).then(result => { if (request === serial.current) { setResponse(result); setBusy(false) } })
+    void analyzeInput(input,kind).then(result => { if (request === serial.current) { setResponse(result); setBusy(false) } })
   }
   const molecule = response && 'molecule' in response ? response.molecule : null
   const drawing = molecule && (hydrogens ? molecule.expanded ?? molecule.drawing : molecule.drawing)
   const activeGroup = molecule?.groups.find(item => item.name === group)
   return <div className="page-stack">
-    <WorkspaceHeading section="Workspace" title={visualizer ? '2D & 3D Visualizer' : 'Molecular Lab'} description={visualizer ? 'Compare a skeletal depiction with an interactive model of the same molecular structure.' : 'Enter a molecule to inspect its atoms, bonds, functional groups, and structure.'} icon={visualizer ? Orbit : FlaskConical}/>
+    <WorkspaceHeading section="Workspace" title="Molecular Lab" description="Calculate formula composition or inspect a connected structure in 2D and 3D." icon={FlaskConical}/>
     <section className="panel panel-pad" aria-label="Molecular input"><ChemicalInput value={value} onChange={value => { setValue(value); setInput(key,value) }} format={format} onFormat={format => { setFormat(format); setInput(key + '-format',format) }} onProcess={process} busy={busy}/>
       {response && 'error' in response && <div className="input-feedback"><p className="notice error" role="alert">{response.error}</p>{!!response.choices?.length && <div className="control-row">{response.choices.map(choice => <button className="chip" key={choice.label} onClick={() => { setValue(choice.value); setFormat(choice.format); process(choice.value,choice.format) }}>{choice.label}</button>)}</div>}</div>}
     </section>
+    {response && 'composition' in response && <FormulaReport result={response} choose={smiles => { setValue(smiles); setFormat('smiles'); process(smiles,'smiles') }}/>}
     {busy && !molecule && <div className="panel loading" role="status">Preparing the molecular canvas…</div>}
     {molecule && drawing && <div className="inspector-grid">
       <section className="panel molecular-panel" aria-label="Molecular canvas">
@@ -96,9 +99,9 @@ function Lab({ preferred, visualizer, mode }: { preferred: string; visualizer: b
   </div>
 }
 
-export default function MolecularLab({ visualizer = false }: { visualizer?: boolean }) {
+export default function MolecularLab() {
   const [params] = useSearchParams()
   const preferred = params.get('input') ?? ''
-  const mode = params.get('view') === '3d' || (visualizer && params.get('view') !== '2d') ? '3d' : '2d'
-  return <Lab key={preferred + mode} preferred={preferred} visualizer={visualizer} mode={mode}/>
+  const mode = params.get('view') === '3d' ? '3d' : '2d'
+  return <Lab key={preferred + mode} preferred={preferred} requestedFormat={params.get('format') === 'smiles' ? 'smiles' : 'auto'} mode={mode}/>
 }
