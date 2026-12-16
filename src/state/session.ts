@@ -16,7 +16,7 @@ type Session = {
 }
 
 export const useSession = create<Session>()(persist(set => ({
-  theme: 'system',
+  theme: 'light',
   hydrogens: false,
   representation: 'ball',
   inputs: {},

@@ -22,6 +22,6 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).catch(async () => (await caches.match(shellURL,{ cacheName })) ?? Response.error()))
   } else if (assets.has(request.url)) {
-    event.respondWith(caches.match(request,{ cacheName }).then(response => response ?? fetch(request)))
+    event.respondWith(caches.match(request,{ cacheName, ignoreVary: true }).then(response => response ?? fetch(request)))
   }
 })

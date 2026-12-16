@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronRight, CircleHelp, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings2, Sun, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, CircleHelp, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from 'lucide-react'
 import { navigation } from './navigation'
 import { Explore } from './pages/Explore'
 import { useSession } from './state/session'
@@ -33,10 +33,10 @@ function Workspace() {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(false)
   const [menuPath, setMenuPath] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<'search' | 'settings' | 'about' | null>(null)
+  const [dialog, setDialog] = useState<'search' | 'about' | null>(null)
   const [query, setQuery] = useState('')
   const modal = useRef<HTMLDialogElement>(null)
-  const { theme, setTheme, hydrogens, setHydrogens, representation, setRepresentation } = useSession()
+  const { theme, setTheme } = useSession()
   const prefersDark = useSyncExternalStore(subscribeTheme,systemDark)
   const isDark = theme === 'dark' || (theme === 'system' && prefersDark)
   const menuOpen = menuPath === location.pathname
@@ -85,7 +85,6 @@ function Workspace() {
         </div>)}
       </nav>
       <div className="sidebar-footer">
-        <button title="Visualization preferences" onClick={() => openDialog('settings')}><Settings2 size={18}/><span>Preferences</span></button>
         <button title="About ConceptLab" onClick={() => openDialog('about')}><CircleHelp size={18}/><span>About ConceptLab</span></button>
         <button className="rail-toggle" title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(value => !value)}>{collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}<span>Collapse sidebar</span></button>
       </div>
@@ -119,13 +118,8 @@ function Workspace() {
     </div>
     <dialog ref={modal} className="app-dialog" onClose={() => setDialog(null)} onClick={event => { if (event.target === event.currentTarget) setDialog(null) }}>
       {dialog && <div className="dialog-inner">
-        <div className="section-title"><h2>{dialog === 'search' ? 'Search ConceptLab' : dialog === 'settings' ? 'Visualization preferences' : 'About ConceptLab'}</h2><button className="icon-button" aria-label="Close dialog" onClick={() => setDialog(null)}><X size={20}/></button></div>
+        <div className="section-title"><h2>{dialog === 'search' ? 'Search ConceptLab' : 'About ConceptLab'}</h2><button className="icon-button" aria-label="Close dialog" onClick={() => setDialog(null)}><X size={20}/></button></div>
         {dialog === 'search' && <><form className="search-form" onSubmit={event => { event.preventDefault(); if (query.trim()) { navigate('/molecular-lab?input=' + encodeURIComponent(query.trim())); setDialog(null) } }}><Search size={18}/><input autoFocus aria-label="Search for a tool or molecule" placeholder="Try ethanol or molecular lab" value={query} onChange={event => setQuery(event.target.value)}/></form><div className="search-results">{matches.map(({ path, label, icon: Icon }) => <Link key={path} to={path} onClick={() => setDialog(null)}><Icon size={18}/>{label}<ArrowRight size={16}/></Link>)}{query.trim() && <Link to={'/molecular-lab?input=' + encodeURIComponent(query.trim())} onClick={() => setDialog(null)}>Inspect “{query.trim()}” as a molecule <ArrowRight size={16}/></Link>}</div></>}
-        {dialog === 'settings' && <div className="settings-list">
-          <label>Interface theme <select value={theme} onChange={event => setTheme(event.target.value === 'dark' ? 'dark' : event.target.value === 'light' ? 'light' : 'system')}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
-          <label>Show explicit hydrogens <input type="checkbox" checked={hydrogens} onChange={event => setHydrogens(event.target.checked)}/></label>
-          <label>3D display style <select value={representation} onChange={event => setRepresentation(event.target.value === 'space' ? 'space' : event.target.value === 'stick' ? 'stick' : 'ball')}><option value="ball">Ball and stick</option><option value="space">Space filling</option><option value="stick">Stick</option></select></label>
-        </div>}
         {dialog === 'about' && <div className="prose"><p>ConceptLab is an interactive organic chemistry workspace for exploring molecules, inspecting bonds, and tracing chemical transformations.</p><p>Molecule processing runs on your device with RDKit. Workspace inputs and preferences are stored for the current browser tab.</p></div>}
       </div>}
     </dialog>

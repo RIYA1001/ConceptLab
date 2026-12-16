@@ -4,7 +4,7 @@ import type { Atom, BondOrder, Graph, Point } from './model'
 export type EditorGraph = Pick<Graph,'atoms'|'bonds'>
 export const blankGraph: EditorGraph = { atoms: [],bonds: [] }
 export const editorElements = ['C','N','O','S','P','F','Cl','Br','I','H'] as const
-export const nextId = (values: { id: number }[]) => Math.max(-1,...values.map(value => value.id))+1
+export const nextId = (values: { id: number }[]) => values.reduce((next,value) => Math.max(next,value.id+1),0)
 
 export function editorAtom(element: string, id: number, point: Point): Atom {
   return { id,point,element,atomicNumber:elements.indexOf(element),charge:0,hydrogens:0,isotope:0,aromatic:false,stereo:'unspecified' }
@@ -34,7 +34,7 @@ export function toEditorGraph(graph: Graph): EditorGraph {
 export function editorMolblock(graph: EditorGraph) {
   const ids = new Map(graph.atoms.map((atom,index) => [atom.id,index+1]))
   const atoms = graph.atoms.map(atom => 'M  V30 ' + ids.get(atom.id) + ' ' + atom.element + ' ' +(atom.point[0]/60).toFixed(4) + ' ' +(-atom.point[1]/60).toFixed(4) + ' 0 0' + (atom.charge ? ' CHG=' + atom.charge : '') + (atom.isotope ? ' MASS=' + atom.isotope : ''))
-  const bonds = graph.bonds.map((bond,index) => 'M  V30 ' + (index+1) + ' ' + (bond.order === 1.5 ? 4 : bond.order) + ' ' + ids.get(bond.a) + ' ' + ids.get(bond.b))
+  const bonds = graph.bonds.map((bond,index) => 'M  V30 ' + (index+1) + ' ' + (bond.order === 1.5 ? 4 : bond.order) + ' ' + ids.get(bond.wedgeFrom === bond.b ? bond.b : bond.a) + ' ' + ids.get(bond.wedgeFrom === bond.b ? bond.a : bond.b) + (bond.wedge ? ' CFG=' + bond.wedge : ''))
   return ['ConceptLab','  ConceptLab        2D','','  0  0  0     0  0            999 V3000','M  V30 BEGIN CTAB','M  V30 COUNTS '+atoms.length+' '+bonds.length+' 0 0 0','M  V30 BEGIN ATOM',...atoms,'M  V30 END ATOM','M  V30 BEGIN BOND',...bonds,'M  V30 END BOND','M  V30 END CTAB','M  END',''].join('\n')
 }
 

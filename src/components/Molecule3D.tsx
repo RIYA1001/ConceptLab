@@ -33,7 +33,7 @@ type Props = { molecule: Molecule; hydrogen: boolean; representation: Representa
 type SceneProps = Props & { coordinates: SpatialPoint[] }
 
 function Scene({ molecule,coordinates,hydrogen,representation,selection,onSelect }: SceneProps) {
-  const graph = molecule.expanded?.graph ?? molecule.graph
+  const graph = molecule.inputCoordinates ? molecule.graph : molecule.expanded?.graph ?? molecule.graph
   const points = useMemo(() => coordinates.map(point => new Vector3(...point)),[coordinates])
   const atoms = graph.atoms.filter(atom => hydrogen || atom.id < molecule.graph.atoms.length)
   const visible = new Set(atoms.map(atom => atom.id))
@@ -85,8 +85,8 @@ export default function Molecule3D(props: Props) {
   const geometry = result?.molecule === molecule ? result.geometry : undefined
   if (!geometry) return <div className="molecule-view three-message"><p className="loading" role="status">Generating molecular geometry…</p></div>
   if ('error' in geometry) return <div className="molecule-view three-message"><p className="notice warning" role="status">{geometry.error}</p></div>
-  const span = Math.max(1.2,...geometry.coordinates.map(point => Math.hypot(...point)))
-  const graph = molecule.expanded?.graph ?? molecule.graph
+  const span = geometry.coordinates.reduce((span,point) => Math.max(span,Math.hypot(...point)),1.2)
+  const graph = molecule.inputCoordinates ? molecule.graph : molecule.expanded?.graph ?? molecule.graph
   const bond = selection?.kind === 'bond' ? graph.bonds[selection.id] : undefined
   const length = bond ? new Vector3(...geometry.coordinates[bond.a]).distanceTo(new Vector3(...geometry.coordinates[bond.b])) : undefined
   const neighbors = selection?.kind === 'atom' ? graph.bonds.flatMap(item => item.a === selection.id ? [item.b] : item.b === selection.id ? [item.a] : []) : []
@@ -94,7 +94,7 @@ export default function Molecule3D(props: Props) {
   const angle = origin && neighbors.length >= 2 ? new Vector3(...geometry.coordinates[neighbors[0]]).sub(origin).angleTo(new Vector3(...geometry.coordinates[neighbors[1]]).sub(origin))*180/Math.PI : undefined
   return <div className="molecule-view three-view">
     <div className="three-canvas" aria-label={molecule.name + ' interactive 3D structure'}>
-      <CanvasBoundary><Canvas key={revision} camera={{ position:[span*.6,span*.5,span*3.65+1.3],fov:42,near:.05,far:150 }} dpr={[1,1.65]} onPointerMissed={() => props.onSelect(null)} fallback={<p className="notice warning">WebGL is unavailable in this browser.</p>}>
+      <CanvasBoundary><Canvas key={revision} camera={{ position:[span*.6,span*.5,span*3.65+1.3],fov:42,near:.05,far:Math.max(150,span*12) }} dpr={[1,1.65]} onPointerMissed={() => props.onSelect(null)} fallback={<p className="notice warning">WebGL is unavailable in this browser.</p>}>
         <Scene {...props} coordinates={geometry.coordinates}/>
       </Canvas></CanvasBoundary>
     </div>

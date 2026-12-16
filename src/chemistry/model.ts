@@ -2,7 +2,7 @@ export type Point = [number, number]
 export type SpatialPoint = [number, number, number]
 export type BondOrder = 1 | 1.5 | 2 | 3
 export type Atom = { id: number; element: string; atomicNumber: number; charge: number; hydrogens: number; isotope: number; aromatic: boolean; stereo: string; cip?: string; map?: number; point: Point }
-export type Bond = { id: number; a: number; b: number; order: BondOrder | number; aromatic: boolean; stereo: string }
+export type Bond = { id: number; a: number; b: number; wedge?: number; wedgeFrom?: number; order: BondOrder | number; aromatic: boolean; stereo: string }
 export type Graph = { atoms: Atom[]; bonds: Bond[]; rings: number[][] }
 export type Depiction = { svg: string; points: Point[]; width: number; height: number; graph: Graph }
 export type FunctionalGroup = { name: string; description: string; atoms: number[]; bonds: number[] }
@@ -10,7 +10,7 @@ export type Molecule = {
   name: string; smiles: string; inchi: string; formula: string; weight: number;
   totalAtoms: number; netCharge: number; donors: number; acceptors: number; rings: number;
   stereoCenters: number; unspecifiedStereoCenters: number; stereoBonds: [number, number, string][];
-  groups: FunctionalGroup[]; graph: Graph; drawing: Depiction; expanded?: Depiction;
+  inputCoordinates?: SpatialPoint[]; groups: FunctionalGroup[]; graph: Graph; drawing: Depiction; expanded?: Depiction;
 }
 export type InputFormat = 'auto' | 'name' | 'formula' | 'smiles' | 'inchi' | 'description' | 'molfile'
 export type Selection = { kind: 'atom' | 'bond'; id: number } | null

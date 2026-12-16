@@ -37,6 +37,13 @@ function parseGraph(mol: Mol, mapped: boolean): Graph {
       const fields = line.trim().split(/\s+/)
       return fields[0] === 'M' && fields[1] === 'V30' && /^\d+$/.test(fields[2] ?? '') ? [Number(fields[7])] : []
     }) : undefined
+  const wedges = new Map<number,{ wedge: number; wedgeFrom: number }>()
+  if (cip.size) {
+    for (const line of mol.get_v3Kmolblock().split(/\r?\n/)) {
+      const bond = line.match(/^M {2}V30 (\d+) 1 (\d+) \d+ .*?CFG=([13])\b/)
+      if (bond) wedges.set(Number(bond[1])-1,{ wedge:Number(bond[3]),wedgeFrom:Number(bond[2])-1 })
+    }
+  }
   return {
     atoms: data.atoms.map((value, id): Atom => {
       const atom = { ...doc.defaults.atom, ...value }
@@ -45,7 +52,7 @@ function parseGraph(mol: Mol, mapped: boolean): Graph {
     bonds: data.bonds.map((value, id) => {
       const [a,b] = value.atoms
       const aromatic = extra?.aromaticBonds?.includes(id) ?? false
-      return { id, a, b, order: aromatic ? 1.5 : value.bo ?? doc.defaults.bond.bo, aromatic, stereo: value.stereo ?? doc.defaults.bond.stereo }
+      return { id, a, b, ...wedges.get(id), order: aromatic ? 1.5 : value.bo ?? doc.defaults.bond.bo, aromatic, stereo: value.stereo ?? doc.defaults.bond.stereo }
     }),
     rings: extra?.atomRings ?? [],
   }
@@ -157,6 +164,8 @@ export async function analyze(raw: string, format: InputFormat = 'auto', options
   if (!molecule) return { error: 'RDKit could not parse this structure. Check atom symbols, bond notation, ring closures, charges, and valence.' }
   try {
     if (!molecule.is_valid() || !molecule.get_num_atoms()) return { error: 'Enter a molecule containing at least one valid atom.' }
+    const incoming = molfile ? JSON.parse(molecule.get_json()).molecules[0].conformers?.[0] : undefined
+    const inputCoordinates = incoming?.dim === 3 && incoming.coords.every((p: number[]) => p.length === 3 && p.every(Number.isFinite)) ? incoming.coords : undefined
     molecule.set_new_coords()
     const graph = parseGraph(molecule, options.mapped ?? false)
     const drawing = depict(molecule,graph)
@@ -178,12 +187,17 @@ export async function analyze(raw: string, format: InputFormat = 'auto', options
       smiles, inchi: getInchi(molecule), formula: formula(graph), weight: descriptors.amw, totalAtoms: descriptors.NumAtoms,
       netCharge: graph.atoms.reduce((sum,atom) => sum + atom.charge,0), donors: descriptors.NumHBD, acceptors: descriptors.NumHBA,
       rings: descriptors.NumRings, stereoCenters: descriptors.NumAtomStereoCenters, unspecifiedStereoCenters: descriptors.NumUnspecifiedAtomStereoCenters, stereoBonds: stereo.CIP_bonds ?? [],
-      graph, drawing, expanded, groups: options.compact ? [] : groupsFor(rd,molecule,graph),
+      inputCoordinates, graph, drawing, expanded, groups: options.compact ? [] : groupsFor(rd,molecule,graph),
     } }
   } finally { molecule.delete() }
 }
 
 export async function generateGeometry(molecule: Molecule): Promise<Geometry> {
+  if (molecule.inputCoordinates) {
+    const points = molecule.inputCoordinates
+    const center = [0,1,2].map(axis => points.reduce((sum,p) => sum+p[axis],0)/points.length)
+    return { coordinates:points.map(p => [p[0]-center[0],p[1]-center[1],p[2]-center[2]]), note:'Coordinates supplied by the input record. Only atoms with supplied coordinates are displayed.' }
+  }
   const result = conformerCandidates(molecule)
   if ('error' in result) return result
   const targets = molecule.graph.atoms.filter(atom => atom.cip)

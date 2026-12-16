@@ -13,7 +13,12 @@ const dist = (a: SpatialPoint,b: SpatialPoint) => Math.hypot(a[0]-b[0],a[1]-b[1]
 const cos = (degrees: number) => Math.cos(degrees * Math.PI / 180)
 
 function neighborhoods(graph: Graph) {
-  return graph.atoms.map(atom => graph.bonds.flatMap(bond => bond.a === atom.id ? [{ id: bond.b, bond }] : bond.b === atom.id ? [{ id: bond.a, bond }] : []))
+  const adjacent = graph.atoms.map((): { id: number; bond: Bond }[] => [])
+  for (const bond of graph.bonds) {
+    adjacent[bond.a].push({ id:bond.b,bond })
+    adjacent[bond.b].push({ id:bond.a,bond })
+  }
+  return adjacent
 }
 
 function bounds(graph: Graph) {
@@ -66,11 +71,20 @@ function bounds(graph: Graph) {
       link(a.id,b.id,Math.hypot(length(graph.atoms,bond)+(p+q)*.5,(p+(same ? -q : q))*Math.sqrt(3)/2),.12)
     }
   }
-  for (let a = 0; a < graph.atoms.length; a++) for (let b = a+1; b < graph.atoms.length; b++) {
-    if (!linked.has(a + ':' + b)) {
-      const hydrogens = Number(graph.atoms[a].element === 'H') + Number(graph.atoms[b].element === 'H')
-      constraints.push({ a,b,distance: 2.43 - .27*hydrogens,strength:.08,minimum:true })
+  // Use neighboring cells of the starting depiction to find close nonbonded pairs.
+  const cells = new Map<string,number[]>()
+  for (const atom of graph.atoms) {
+    const [x,y] = atom.point.map(value => Math.floor(value/5))
+    for (let dx=-1; dx<=1; dx++) for (let dy=-1; dy<=1; dy++) {
+      for (const id of cells.get((x+dx)+':'+(y+dy)) ?? []) {
+        if (linked.has(id + ':' + atom.id)) continue
+        const hydrogens = Number(graph.atoms[id].element === 'H') + Number(atom.element === 'H')
+        constraints.push({ a:id,b:atom.id,distance:2.43-.27*hydrogens,strength:.08,minimum:true })
+      }
     }
+    const key = x+':'+y
+    if (!cells.has(key)) cells.set(key,[])
+    cells.get(key)!.push(atom.id)
   }
   return constraints
 }
@@ -87,7 +101,6 @@ function components(graph: Graph) {
 
 export function conformerCandidates(molecule: Molecule): { candidates: SpatialPoint[][]; graph: Graph } | { error: string } {
   const graph = molecule.expanded?.graph ?? molecule.graph
-  if (graph.atoms.length > 100) return { error: 'The local 3D model supports up to 100 atoms, counting explicit hydrogens.' }
   if (!graph.atoms.every(atom => atom.element in radii) || graph.bonds.some(bond => ![1,1.5,2,3].includes(bond.order))) return { error: 'This structure contains an element or bond type outside the available geometry model.' }
   if (!components(graph)) return { error: 'Open an individual connected molecule to generate a 3D model.' }
   if (graph.rings.some(ring => ring.length > 8) || graph.rings.some(ring => graph.rings.some(other => other !== ring && ring.filter(id => other.includes(id)).length > 2))) return { error: 'Geometry for large or bridged rings is outside the supported 3D model.' }

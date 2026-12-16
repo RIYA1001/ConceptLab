@@ -5,7 +5,7 @@ import { Atom as AtomIcon, Check, Download, Hexagon, MousePointer2, PenTool, Red
 import { analyzeMolecule } from '../chemistry/client'
 import { blankGraph, editorAtom, editorElements, editorMolblock, nextId, placeRing, toEditorGraph, upsertBond, valenceWarnings } from '../chemistry/editor'
 import type { EditorGraph } from '../chemistry/editor'
-import { bondName, elementColors } from '../chemistry/model'
+import { bondName, elementColors, elements } from '../chemistry/model'
 import type { BondOrder, InputFormat, MoleculeResult, Point, Selection } from '../chemistry/model'
 import { ChemicalInput } from '../components/ChemicalInput'
 import { exportDrawing } from '../components/exportDrawing'
@@ -77,7 +77,14 @@ export default function StructureBuilder() {
     return [Math.max(17,Math.min(763,point.x)),Math.max(17,Math.min(423,point.y))]
   }
   const place = (position: Point) => {
-    if (tool === 'select' || tool === 'bond') { setSelection(null); return }
+    if (tool === 'select') { setSelection(null); return }
+    if (tool === 'bond') {
+      const atom = editorAtom(element,nextId(graph.atoms),position)
+      const draft = { ...graph, atoms:[...graph.atoms,atom] }
+      commit(selectedAtom ? upsertBond(draft,selectedAtom.id,atom.id,order) : draft)
+      setSelection({ kind:'atom',id:atom.id })
+      return
+    }
     if (tool === 'atom') {
       const atom = editorAtom(element,nextId(graph.atoms),position)
       commit({ ...graph,atoms:[...graph.atoms,atom] })
@@ -172,7 +179,7 @@ export default function StructureBuilder() {
     <section className="panel builder-panel" aria-label="Structure editor">
       <div className="builder-tools">
         <div className="control-row"><button className="chip" aria-pressed={tool === 'select'} onClick={() => { setTool('select'); setSelection(null) }}><MousePointer2 size={16}/> Select / move</button><span className="small muted">Atoms</span>{editorElements.map(item => <button className="chip" key={item} aria-pressed={tool === 'atom' && element === item} onClick={() => { setTool('atom'); setElement(item) }}>{item}</button>)}</div>
-        <div className="control-row"><span className="small muted">Bonds</span>{bondOrders.map(item => <button className="chip" key={item} aria-pressed={tool === 'bond' && item === order} onClick={() => { setTool('bond'); setOrder(item); setSelection(null) }}>{bondName(item)}</button>)}<span className="small muted">Rings</span>{(['benzene','hexagon','pentagon'] as const).map((item,index) => <button className="chip" key={item} aria-pressed={tool === item} onClick={() => setTool(item)}><Hexagon size={14}/>{['Benzene','Cyclohexane','Cyclopentane'][index]}</button>)}</div>
+        <div className="control-row"><label className="field"><span>Element</span><select value={element} onChange={event => { setElement(event.target.value); setTool('atom') }}>{elements.slice(1).map(symbol => <option key={symbol}>{symbol}</option>)}</select></label><span className="small muted">Bonds</span>{bondOrders.map(item => <button className="chip" key={item} aria-pressed={tool === 'bond' && item === order} onClick={() => { setTool('bond'); setOrder(item); setSelection(null) }}>{bondName(item)}</button>)}<span className="small muted">Rings</span>{(['benzene','hexagon','pentagon'] as const).map((item,index) => <button className="chip" key={item} aria-pressed={tool === item} onClick={() => setTool(item)}><Hexagon size={14}/>{['Benzene','Cyclohexane','Cyclopentane'][index]}</button>)}</div>
         <div className="control-row"><button className="chip" disabled={!history.past.length} onClick={undo}><Undo2 size={15}/> Undo</button><button className="chip" disabled={!history.future.length} onClick={redo}><Redo2 size={15}/> Redo</button><button className="chip" disabled={!selection} onClick={remove}><Trash2 size={15}/> Delete selection</button><button className="chip" disabled={!graph.atoms.length} onClick={() => { commit(blankGraph); setSelection(null) }}>Clear canvas</button><button className="chip" disabled={!selectedAtom} onClick={() => charge(1)}>Charge +</button><button className="chip" disabled={!selectedAtom} onClick={() => charge(-1)}>Charge −</button></div>
       </div>
       <div className="builder-canvas">
@@ -187,9 +194,15 @@ export default function StructureBuilder() {
             const b = positions.get(bond.b)!
             const d = Math.hypot(b[0]-a[0],b[1]-a[1]) || 1
             const normal = [-(b[1]-a[1])/d,(b[0]-a[0])/d]
+            const tip = bond.wedgeFrom === bond.b ? b : a
+            const end = bond.wedgeFrom === bond.b ? a : b
             const offsets = bond.order === 3 ? [-5,0,5] : bond.order === 2 || bond.order === 1.5 ? [-3,3] : [0]
             return <g key={bond.id}>
-              {offsets.map((offset,index) => <line key={offset} x1={a[0]+normal[0]*offset} y1={a[1]+normal[1]*offset} x2={b[0]+normal[0]*offset} y2={b[1]+normal[1]*offset} stroke={selection?.kind === 'bond' && selection.id === bond.id ? '#414a85' : 'currentColor'} strokeWidth="2.7" strokeDasharray={bond.aromatic && index === 1 ? '4 4' : undefined}/>)}
+              {bond.wedge === 1 ? <polygon points={[tip,[end[0]+normal[0]*5,end[1]+normal[1]*5],[end[0]-normal[0]*5,end[1]-normal[1]*5]].map(p => p.join(',')).join(' ')} fill="currentColor"/> : bond.wedge === 3 ? Array.from({ length:9 },(_,i) => {
+                const t = (i+1)/10
+                const x = tip[0]+(end[0]-tip[0])*t, y = tip[1]+(end[1]-tip[1])*t
+                return <line key={i} x1={x-normal[0]*5*t} y1={y-normal[1]*5*t} x2={x+normal[0]*5*t} y2={y+normal[1]*5*t} stroke="currentColor" strokeWidth="2"/>
+              }) : offsets.map((offset,index) => <line key={offset} x1={a[0]+normal[0]*offset} y1={a[1]+normal[1]*offset} x2={b[0]+normal[0]*offset} y2={b[1]+normal[1]*offset} stroke={selection?.kind === 'bond' && selection.id === bond.id ? '#414a85' : 'currentColor'} strokeWidth="2.7" strokeDasharray={bond.aromatic && index === 1 ? '4 4' : undefined}/>)}
               <line data-interface="" className="bond-hit" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth="17" tabIndex={0} role="button" aria-label={bondName(bond.order) + ' bond ' + (bond.id+1)} onClick={() => selectBond(bond.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectBond(bond.id) } }}/>
             </g>
           })}
@@ -215,6 +228,6 @@ export default function StructureBuilder() {
     {exportError && <p className="notice error" role="alert">{exportError}</p>}
     {selectedAtom && <p className="notice" role="status">Atom {selectedAtom.id+1} · {selectedAtom.element} · formal charge {selectedAtom.charge} · {graph.bonds.filter(bond => bond.a === selectedAtom.id || bond.b === selectedAtom.id).length} connections</p>}
     {selectedBond && <p className="notice" role="status">{bondName(selectedBond.order)} bond · atoms {selectedBond.a+1} and {selectedBond.b+1} · order {selectedBond.order}</p>}
-    <p className="small muted">{tool === 'bond' ? 'Select two atoms to connect them, or select an existing bond to change its order.' : tool === 'select' ? 'Select an atom or bond to inspect it. Drag an atom to move it.' : 'Select the canvas to place your chosen atom or ring.'}{history.current.original ? ' The imported stereochemistry is retained while you move atoms. Editing connectivity rebuilds the structure.' : ''}</p>
+    <p className="small muted">{tool === 'bond' ? 'Select two atoms to connect them, tap empty space to extend a chain, or select a bond to change its order.' : tool === 'select' ? 'Select an atom or bond to inspect it. Drag an atom to move it.' : 'Select the canvas to place your chosen atom or ring.'}{history.current.original ? ' The imported stereochemistry is retained while you move atoms. Editing connectivity rebuilds the structure.' : ''}</p>
   </div>
 }

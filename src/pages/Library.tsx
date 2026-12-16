@@ -1,3 +1,5 @@
+import records from '../chemistry/elements.json'
+import appearanceData from '../chemistry/appearances.json'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, BookOpen, LibraryBig, Search } from 'lucide-react'
@@ -20,11 +22,8 @@ const periods: { period: number; atoms: number[] }[] = [
   { period:6,atoms:[0,0,0,...Array.from({ length:14 },(_,index) => 58+index)] },
   { period:7,atoms:[0,0,0,...Array.from({ length:14 },(_,index) => 90+index)] },
 ]
-const elementNames: Record<string,string> = {
-  H:'Hydrogen',He:'Helium',Li:'Lithium',Be:'Beryllium',B:'Boron',C:'Carbon',N:'Nitrogen',O:'Oxygen',F:'Fluorine',Ne:'Neon',
-  Na:'Sodium',Mg:'Magnesium',Al:'Aluminium',Si:'Silicon',P:'Phosphorus',S:'Sulfur',Cl:'Chlorine',Ar:'Argon',K:'Potassium',
-  Ca:'Calcium',Fe:'Iron',Cu:'Copper',Zn:'Zinc',Br:'Bromine',Pd:'Palladium',Ag:'Silver',Sn:'Tin',I:'Iodine',Pt:'Platinum',Au:'Gold',
-}
+const elementNames = Object.fromEntries(records.map(item => [item.symbol,item.name]))
+const appearance = new Map(appearanceData.map(item => [item.symbol,item.appearance]))
 const elementNotes: Record<string,string> = {
   C:'Four valence electrons allow carbon to form varied covalent networks.',H:'Hydrogen contributes one valence electron to a typical covalent bond.',
   N:'Neutral amine nitrogen typically makes three bonds and has a lone pair.',O:'Neutral oxygen typically forms two bonds and has two lone pairs.',
@@ -38,16 +37,27 @@ function PeriodicTable({ query }: { query: string }) {
   const [selected,setSelected] = useState(6)
   const match = (number: number) => includes(elements[number] + ' ' + (elementNames[elements[number]] ?? '') + ' ' + number,query)
   const hit = elements.slice(1).map((_,index) => index+1).filter(match)
-  const symbol = elements[selected]
-  const period = periods.find(row => row.atoms.includes(selected))?.period
-  const groups = periods.find(row => row.atoms.includes(selected))?.atoms
-  const group = groups && groups.length === 18 ? groups.indexOf(selected)+1 : undefined
+  const number = query.trim() && hit.length && !hit.includes(selected) ? hit[0] : selected
+  const entry = records[number-1]
+  const symbol = entry.symbol
+  const odor = ['H','He','N','O','Ne','Ar','Kr','Xe'].includes(symbol) ? 'Odorless gas' : symbol === 'Cl' || symbol === 'Br' ? 'Pungent' : 'Not documented in this reference'
+  const properties = [
+    ['Appearance and color',appearance.get(symbol)],['Odor',odor],['Standard atomic weight',entry.weight ? entry.weightLabel : 'No standard atomic weight'],['Classification',entry.category],
+    ['Standard state',entry.state],['Density (g/cm³)',entry.density],['Melting point (K)',entry.melting],['Boiling point (K)',entry.boiling],
+    ['Electron configuration',entry.configuration],['Oxidation states',entry.oxidation],['Electronegativity (Pauling)',entry.electronegativity],['First ionization energy (eV)',entry.ionization],
+  ]
+  const period = periods.find(row => row.atoms.includes(number))?.period
+  const groups = periods.find(row => row.atoms.includes(number))?.atoms
+  const group = groups && groups.length === 18 ? groups.indexOf(number)+1 : undefined
   const tableCell = (number: number) => <button key={number} className={'element-cell' + (!match(number) ? ' filtered' : '') + (elementNotes[elements[number]] ? ' organic-element' : '')} aria-label={elements[number] + ', atomic number ' + number} aria-pressed={number === selected} onClick={() => setSelected(number)}><small>{number}</small><strong>{elements[number]}</strong></button>
   return <div className="page-stack">
     <div className="periodic-table" aria-label="Periodic table">{periods.flatMap((row,position) => Array.from({ length:18 },(_,index) => row.atoms[index] ? tableCell(row.atoms[index]) : <span className="element-placeholder" key={'space-' + position + '-' + index}/>))}</div>
     <div className="periodic-mobile" aria-label="Elements">{hit.map(tableCell)}</div>
     {query.length > 0 && !hit.length && <p className="notice">No element matches this search. Try a symbol or atomic number.</p>}
-    <div className="element-detail"><strong>{symbol}</strong><div><h3>{elementNames[symbol] ?? symbol}</h3><p>Atomic number {selected} · Period {period}{group ? ' · Group ' + group : ''}</p>{elementNotes[symbol] && <p>{elementNotes[symbol]}</p>}{knownExamples[symbol] && <Link className="text-link small" to={'/molecular-lab?input=' + encodeURIComponent(knownExamples[symbol])}>Inspect an example molecule</Link>}</div></div>
+    <div className="element-detail"><strong>{symbol}</strong><div><h3>{elementNames[symbol] ?? symbol}</h3><p>Atomic number {number} · Period {period}{group ? ' · Group ' + group : ''}</p>{elementNotes[symbol] && <p>{elementNotes[symbol]}</p>}{knownExamples[symbol] && <Link className="text-link small" to={'/molecular-lab?input=' + encodeURIComponent(knownExamples[symbol])}>Inspect an example molecule</Link>}</div></div>
+    <dl className="property-grid">{properties.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not reported'}</dd></div>)}</dl>
+    <p className="small muted">Phase changes and densities depend on pressure, temperature, and allotrope. Carbon and arsenic sublime at atmospheric pressure. Values for short-lived elements may be predictions.</p>
+    <div className="control-row small"><a className="text-link" href="https://pubchem.ncbi.nlm.nih.gov/periodic-table/">PubChem properties</a><a className="text-link" href="https://ciaaw.org/abridged-atomic-weights.htm">CIAAW weights</a><a className="text-link" href="https://github.com/Bowserinator/Periodic-Table-JSON">Appearance data and attribution</a></div>
   </div>
 }
 

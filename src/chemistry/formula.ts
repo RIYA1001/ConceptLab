@@ -129,7 +129,7 @@ export function analyzeFormula(input: string) {
 
 export function formulaCandidate(raw: string) {
   const text = raw.trim().normalize('NFKC')
-  if (!text || /(?:=|#|@|\/|\\|M  END|>>)/.test(text) || /^\[[^\]]+[+-]\]$/.test(text)) return false
+  if (!text || /(?:=|#|@|\/|\\|M {2}END|>>)/.test(text) || /^\[[^\]]+[+-]\]$/.test(text)) return false
   if (/\b[a-z]{3,}/.test(text) || /^[cnops]/.test(text)) return false
   // Repeated ring digits in SMILES, e.g. C1CCCCC1, denote connectivity.
   if (!/[H·,]/.test(text) && /([1-9])(?:[A-Z][a-z]?|\(|\))+\1/.test(text)) return false
