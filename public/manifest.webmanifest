@@ -6,8 +6,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#313b58",
-  "background_color": "#f3f4f8",
+  "theme_color": "#fafafc",
+  "background_color": "#fafafc",
   "icons": [
     { "src": "conceptlab.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]

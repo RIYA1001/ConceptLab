@@ -11,7 +11,7 @@ export function FormulaReport({ result,choose }: { result: FormulaResult; choose
       <div><dt>Net charge</dt><dd>{data.charge}</dd></div>
       <div><dt>Molar mass estimate</dt><dd>{data.mass ? data.mass + ' g/mol' : 'Unavailable'}</dd></div>
     </dl>
-    <table><caption>Composition by element or isotope</caption><thead><tr><th>Species</th><th>Atom count</th><th>Mass %</th></tr></thead><tbody>{data.rows.map(row => <tr key={row.label}><th>{row.label} · {row.name}</th><td>{BigInt(row.count).toLocaleString('en-US')}</td><td>{row.percent ?? '—'}</td></tr>)}</tbody></table>
+    <table><caption>Composition by element or isotope</caption><thead><tr><th>Species</th><th>Atom count</th><th>Mass %</th></tr></thead><tbody>{data.rows.map(row => <tr key={row.label}><th>{row.label} · {row.name}</th><td>{BigInt(row.count).toLocaleString('en-US')}</td><td><div className="composition-share">{row.percent ?? '—'}{row.percent !== null && row.percent !== undefined && <span aria-hidden="true"><i style={{ width: row.percent + '%' }}/></span>}</div></td></tr>)}</tbody></table>
     <p className="small muted">Mass estimates use CIAAW abridged standard atomic weights and tabulated neutral isotope masses. Natural abundances vary. Ion masses use the neutral-atom sum without an electron-mass correction.</p>
     {!!data.missing.length && <p className="notice">A tabulated isotope mass or standard atomic weight is unavailable for {data.missing.join(', ')}. Counts are still available.</p>}
     <p className="small muted">For bond, stereochemistry, or 3D inspection, supply a connected structure using SMILES or a molfile.</p>
