@@ -43,6 +43,7 @@ export default function StructureBuilder() {
   const [busy,setBusy] = useState(false)
   const [exportError,setExportError] = useState('')
   const svg = useRef<SVGSVGElement>(null)
+  const liveDrawing = useRef(history.current)
   const dragging = useRef<{ id: number; start: Point; moved: boolean; next: Point } | null>(null)
   const graph = history.current.graph
   const invalid = valenceWarnings(graph)
@@ -50,6 +51,7 @@ export default function StructureBuilder() {
   const selectedAtom = selection?.kind === 'atom' ? graph.atoms.find(atom => atom.id === selection.id) : undefined
 
   const save = (next: History) => {
+    liveDrawing.current = next.current
     setHistory(next)
     setInput('builder',JSON.stringify(next.current))
   }
@@ -92,7 +94,9 @@ export default function StructureBuilder() {
       commit(upsertBond(graph,selection.id,id,order))
       setSelection(null)
     } else {
-      if (tool === 'atom') commit({ ...graph,atoms:graph.atoms.map(atom => atom.id === id ? { ...atom,element,atomicNumber:editorAtom(element,id,atom.point).atomicNumber } : atom) })
+      if (tool === 'atom' && graph.atoms.some(atom => atom.id === id && atom.element !== element)) {
+        commit({ ...graph,atoms:graph.atoms.map(atom => atom.id === id ? editorAtom(element,id,atom.point) : atom) })
+      }
       setSelection({ kind:'atom',id })
     }
   }
@@ -135,11 +139,16 @@ export default function StructureBuilder() {
     commit({ ...graph,atoms:graph.atoms.map(atom => atom.id === selectedAtom.id ? { ...atom,charge:Math.max(-3,Math.min(3,atom.charge+delta)) } : atom) })
   }
   const importStructure = async (value: string, kind: InputFormat) => {
+    const startingDrawing = liveDrawing.current
     setBusy(true)
     setImportResult(undefined)
     const parsed = await analyzeMolecule(value,kind)
     setBusy(false)
     if ('error' in parsed) { setImportResult(parsed); return }
+    if (startingDrawing !== liveDrawing.current) {
+      setImportResult({ error:'The drawing changed during import. Run the import again to replace the updated canvas.' })
+      return
+    }
     commit(toEditorGraph(parsed.molecule.graph),parsed.molecule.smiles)
     setSelection(null)
     setTool('select')
@@ -156,6 +165,7 @@ export default function StructureBuilder() {
     setResult({ drawing:history.current,result:parsed })
   }
   const positions = new Map(graph.atoms.map(atom => [atom.id,move?.id === atom.id ? move.point : atom.point]))
+  const selectedBond = selection?.kind === 'bond' ? graph.bonds.find(bond => bond.id === selection.id) : undefined
   return <div className="page-stack">
     <WorkspaceHeading section="Workspace" title="Structure Builder" description="Sketch a molecule, edit its connectivity, and validate the structure in RDKit." icon={PenTool}/>
     <details className="panel panel-pad"><summary>Import from chemical notation</summary><div className="input-feedback"><ChemicalInput value={input} onChange={value => { setChemicalInput(value); setInput('builder-input',value) }} format={format} onFormat={setFormat} onProcess={(value,kind) => { void importStructure(value,kind) }} busy={busy} action="Import structure" examples={['Ethanol','Benzene','CC(=O)O']}/>{importResult && <><p className="notice error" role="alert">{importResult.error}</p>{importResult.choices?.map(choice => <button className="chip" key={choice.label} onClick={() => void importStructure(choice.value,choice.format)}>{choice.label}</button>)}</>}</div></details>
@@ -203,6 +213,8 @@ export default function StructureBuilder() {
     {invalid.length > 0 && <p className="notice error" role="alert">Check valence at {invalid.map(id => 'atom ' + (id+1)).join(', ')}.</p>}
     {currentResult && ('error' in currentResult ? <p className="notice error" role="alert">{currentResult.error}</p> : <p className="notice" role="status">Valid structure · {currentResult.molecule.formula} · {currentResult.molecule.smiles}</p>)}
     {exportError && <p className="notice error" role="alert">{exportError}</p>}
+    {selectedAtom && <p className="notice" role="status">Atom {selectedAtom.id+1} · {selectedAtom.element} · formal charge {selectedAtom.charge} · {graph.bonds.filter(bond => bond.a === selectedAtom.id || bond.b === selectedAtom.id).length} connections</p>}
+    {selectedBond && <p className="notice" role="status">{bondName(selectedBond.order)} bond · atoms {selectedBond.a+1} and {selectedBond.b+1} · order {selectedBond.order}</p>}
     <p className="small muted">{tool === 'bond' ? 'Select two atoms to connect them, or select an existing bond to change its order.' : tool === 'select' ? 'Select an atom or bond to inspect it. Drag an atom to move it.' : 'Select the canvas to place your chosen atom or ring.'}{history.current.original ? ' The imported stereochemistry is retained while you move atoms. Editing connectivity rebuilds the structure.' : ''}</p>
   </div>
 }

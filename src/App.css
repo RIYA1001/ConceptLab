@@ -150,3 +150,118 @@ select { width: auto; max-width: 100%; }
   .input-layout { grid-template-columns: minmax(0,1fr) auto; }.input-layout > :first-child { grid-column: 1 / -1; }.input-layout select { width: 100%; }
 }
 @media (max-width: 340px) { .tool-grid { grid-template-columns: 1fr; } }
+
+.input-feedback { display: grid; gap: 8px; margin-top: 11px; }
+.inspector-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(236px,285px); gap: 13px; align-items: start; }
+.molecular-panel, .builder-panel { overflow: hidden; }
+.molecule-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; padding: 16px 17px 12px; }
+.molecule-head > div:first-child { min-width: 0; }
+.molecule-head p { margin-top: 5px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.molecule-options { padding: 0 17px 11px; }
+.molecule-options select { font-size: 12px; padding: 4px 6px; min-height: 27px; }
+.molecule-view { min-width: 0; color: var(--text); background: var(--canvas); border-top: 1px solid var(--line); }
+.structure-svg, .builder-canvas { background-color: var(--canvas); background-image: radial-gradient(circle,var(--line-strong) .7px,transparent .7px); background-size: 18px 18px; }
+.structure-svg { width: 100%; height: clamp(275px,41vw,510px); display: block; }
+.structure-svg.interactive { touch-action: none; cursor: grab; }
+.structure-svg.interactive:active { cursor: grabbing; }
+.structure-svg .atom-hit, .structure-svg .bond-hit { cursor: pointer; }
+.atom-hit:hover, .atom-hit:focus-visible { fill: #51b1873a; stroke: #378564; outline: none; }
+.bond-hit:hover, .bond-hit:focus-visible { stroke: #52b58f55; outline: none; }
+.molecule-view.compact { border: 0; border-radius: 7px; overflow: hidden; }
+.molecule-view.compact .structure-svg { height: auto; aspect-ratio: 1.8; max-height: 230px; }
+.canvas-toolbar { border-top: 1px solid var(--line); background: var(--surface); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }
+.canvas-toolbar .icon-button { width: 32px; height: 32px; }
+.three-canvas { height: clamp(275px,41vw,510px); touch-action: none; background-image: radial-gradient(ellipse at center,var(--surface-2) 0%,var(--canvas) 69%); }
+.three-message { min-height: 300px; padding: 22px; display: grid; place-items: center; }
+.properties summary { display: flex; align-items: center; justify-content: space-between; gap: 7px; list-style: none; font-weight: 750; padding: 14px; }
+.properties summary::-webkit-details-marker { display: none; }
+.properties[open] summary svg { transform: rotate(180deg); }
+.properties-body { display: grid; gap: 13px; border-top: 1px solid var(--line); padding: 13px; }
+.property-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 0; }
+.property-grid div { background: var(--surface-2); border-radius: 6px; padding: 8px; }
+.property-grid dt { font-size: 10px; color: var(--muted); }
+.property-grid dd { margin: 3px 0 0; font-size: 13px; font-weight: 750; }
+.property-section { display: grid; gap: 6px; }
+.property-section h3, .selection-info h3 { font-size: 13px; font-weight: 750; }
+.property-section code { color: var(--muted); background: var(--surface-2); border-radius: 5px; padding: 6px; overflow-wrap: anywhere; font-size: 11px; }
+.selection-info { border-left: 2px solid var(--accent); padding-left: 8px; color: var(--muted); font-size: 12px; line-height: 1.43; }
+
+.builder-tools { display: grid; gap: 9px; padding: 12px; }
+.builder-canvas { position: relative; border-top: 1px solid var(--line); }
+.builder-canvas svg { display: block; width: 100%; height: clamp(285px,43vw,545px); touch-action: none; cursor: crosshair; }
+.builder-canvas svg .atom-hit, .builder-canvas svg .bond-hit { cursor: pointer; }
+.builder-hint { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); color: var(--muted); background: var(--surface); padding: 6px 10px; border-radius: 5px; pointer-events: none; text-align: center; font-size: 13px; }
+
+.transformation-input, .reaction-detail, .mechanism-overview, .demo-controls { display: grid; gap: 13px; justify-items: start; }
+.transformation-input > form, .reaction-detail > *, .mechanism-overview > *, .demo-controls > * { width: 100%; }
+.transformation-fields, .demo-molecules { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.reaction-conditions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 0; }
+.reaction-conditions div { border-radius: 7px; padding: 10px; background: var(--surface-2); }
+.reaction-conditions dt { font-size: 11px; font-weight: 700; color: var(--accent); }
+.reaction-conditions dd { margin: 3px 0 0; font-size: 13px; }
+.route-compounds { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 12px; gap: 7px; }
+.route-node { display: flex; flex: 1 1 138px; align-items: center; gap: 7px; max-width: 270px; min-width: 0; }
+.route-compound { display: grid; flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; text-align: center; }
+.route-compound > span, .route-compound > small { font-size: 10px; color: var(--muted); }
+.route-compound > strong { margin-top: 5px; font-size: 13px; overflow-wrap: anywhere; }
+.route-compound .structure-svg { max-height: 126px!important; margin-top: 5px; }
+.route-edge { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; color: var(--muted); border-radius: 6px; border: 1px solid var(--line); min-height: 33px; min-width: 39px; padding: 3px; gap: 1px; font-size: 10px; }
+.route-edge[aria-pressed="true"], .route-edge:hover { color: var(--accent-strong); border-color: var(--accent); background: var(--accent-soft); }
+.reaction-compare { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 8px; }
+.reaction-drawing { display: grid; gap: 6px; }
+.reaction-drawing h3 { font-size: 13px; font-weight: 700; }
+.reaction-arrow { color: var(--accent); }
+.reaction-legend, .bond-change-list { display: flex; gap: 8px 13px; align-items: center; flex-wrap: wrap; }
+.reaction-legend span, .reaction-legend label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+.reaction-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.legend-formed { background: #2c995f; }.legend-broken { background: #dd5b62; }.legend-changed { background: #d49c28; }.legend-shared { background: #61a9c4; }
+.reaction-explanation a { display: inline-flex; align-items: center; gap: 4px; }
+
+.mechanism-families, .movement-panel { display: grid; justify-items: start; gap: 10px; }
+.stage-strip { display: flex; gap: 6px; flex-wrap: wrap; }
+.movement-button { padding: 7px; text-align: left; display: flex; align-items: start; gap: 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; width: 100%; }
+.movement-button span { flex: 0 0 17px; text-align: center; color: #7650a1; background: #eee7f7; border-radius: 50%; font-weight: 700; }
+.movement-button[aria-pressed="true"] { background: var(--surface-2); border-color: #8962ba; }
+
+.library-nav, .reference-content, .concept-article { display: grid; gap: 12px; }
+.library-nav .search-form { margin: 0; }
+.library-layout { display: grid; grid-template-columns: minmax(190px,280px) minmax(0,1fr); gap: 12px; align-items: start; }
+.lesson-list { display: grid; gap: 4px; padding: 7px; }
+.lesson-list button { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 8px; min-height: 38px; text-align: left; font-size: 12px; border-radius: 5px; }
+.lesson-list button[aria-pressed="true"], .lesson-list button:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.molecule-example { display: grid; gap: 4px; margin-top: 7px; }
+.molecule-example > p { text-align: center; font-size: 12px; color: var(--muted); }
+.alternate-depiction { color: var(--muted); font-size: 12px; }
+.alternate-depiction canvas { display: block; margin: 6px auto; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 7px; }
+.reference-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.reference-card { display: grid; gap: 5px; justify-items: start; background: var(--surface-2); border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+.reference-card h3, .element-detail h3 { font-size: 14px; font-weight: 750; }
+.reference-card p, .element-detail p { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.periodic-table, .periodic-mobile { display: grid; grid-template-columns: repeat(18,minmax(0,1fr)); gap: 3px; }
+.periodic-mobile { display: none; }
+.element-cell { min-width: 0; padding: 2px; display: grid; place-items: center; gap: 1px; min-height: 33px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+.element-cell.organic-element { background: var(--accent-soft); color: var(--accent-strong); }
+.element-cell.filtered { opacity: .3; }
+.element-cell[aria-pressed="true"], .element-cell:hover { border-color: var(--accent); }
+.element-cell small { font-size: 9px; }.element-cell strong { font-size: 12px; }
+.element-detail { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+.element-detail > strong { display: grid; place-items: center; flex-shrink: 0; width: 50px; height: 50px; font-size: 21px; border-radius: 7px; color: var(--accent-strong); background: var(--accent-soft); }
+.element-detail > div { display: grid; gap: 3px; }
+
+@media (max-width: 1110px) and (min-width: 861px) {
+  .inspector-grid { grid-template-columns: minmax(0,1fr) minmax(185px,221px); }
+  .reference-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 720px) {
+  .inspector-grid { grid-template-columns: minmax(0,1fr); }
+  .library-layout { grid-template-columns: minmax(0,1fr); }
+  .lesson-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .reference-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 520px) {
+  .transformation-fields, .demo-molecules, .reference-grid { grid-template-columns: minmax(0,1fr); }
+  .reaction-compare { grid-template-columns: minmax(0,1fr); gap: 4px; }.reaction-arrow { justify-self: center; transform: rotate(90deg); }
+  .route-compounds { flex-direction: column; align-items: stretch; }.route-node { flex: auto; flex-direction: column; max-width: none; }.route-compound { width: 100%; }.route-edge svg { transform: rotate(90deg); }
+  .periodic-table { display: none; }.periodic-mobile { display: grid; grid-template-columns: repeat(auto-fit,minmax(31px,1fr)); }.element-cell { min-height: 36px; }
+  .molecule-view.compact .structure-svg { max-height: 168px; }
+}

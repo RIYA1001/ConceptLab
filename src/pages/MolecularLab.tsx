@@ -50,10 +50,9 @@ function Lab({ preferred, visualizer, mode }: { preferred: string; visualizer: b
   const storedFormat = useSession(state => state.inputs[key + '-format']) as InputFormat | undefined
   const setInput = useSession(state => state.setInput)
   const { hydrogens,setHydrogens,representation,setRepresentation } = useSession()
-  const initial = useRef(preferred || previous || 'Benzene')
-  const initialFormat = useRef(preferred ? 'auto' : storedFormat ?? 'auto')
-  const [value,setValue] = useState(initial.current)
-  const [format,setFormat] = useState<InputFormat>(initialFormat.current)
+  const [initial] = useState<{ input: string; format: InputFormat }>(() => ({ input:preferred || previous || 'Benzene',format:preferred ? 'auto' : storedFormat ?? 'auto' }))
+  const [value,setValue] = useState(initial.input)
+  const [format,setFormat] = useState(initial.format)
   const [view,setView] = useState(mode)
   const [response,setResponse] = useState<MoleculeResult>()
   const [busy,setBusy] = useState(true)
@@ -63,9 +62,9 @@ function Lab({ preferred, visualizer, mode }: { preferred: string; visualizer: b
 
   useEffect(() => {
     const request = ++serial.current
-    void analyzeMolecule(initial.current,initialFormat.current).then(result => { if (request === serial.current) { setResponse(result); setBusy(false) } })
+    void analyzeMolecule(initial.input,initial.format).then(result => { if (request === serial.current) { setResponse(result); setBusy(false) } })
     return () => { serial.current++ }
-  },[])
+  },[initial])
 
   const process = (input: string, kind: InputFormat) => {
     const request = ++serial.current

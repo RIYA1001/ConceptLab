@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRight, ChevronRight, CircleHelp, Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Settings2, Sun, X } from 'lucide-react'
 import { navigation } from './navigation'
@@ -13,6 +13,14 @@ const StructureBuilder = lazy(() => import('./pages/StructureBuilder'))
 const Library = lazy(() => import('./pages/Library'))
 const Demo = lazy(() => import('./pages/Demo'))
 
+const darkQuery = '(prefers-color-scheme: dark)'
+function subscribeTheme(change: () => void) {
+  const media = window.matchMedia(darkQuery)
+  media.addEventListener('change',change)
+  return () => media.removeEventListener('change',change)
+}
+const systemDark = () => window.matchMedia(darkQuery).matches
+
 function Workspace() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -22,11 +30,14 @@ function Workspace() {
   const [query, setQuery] = useState('')
   const modal = useRef<HTMLDialogElement>(null)
   const { theme, setTheme, hydrogens, setHydrogens, representation, setRepresentation } = useSession()
+  const prefersDark = useSyncExternalStore(subscribeTheme,systemDark)
+  const isDark = theme === 'dark' || (theme === 'system' && prefersDark)
   const menuOpen = menuPath === location.pathname
   const active = navigation.find(item => item.path === location.pathname)
   const matches = navigation.filter(item => (item.label + ' ' + item.description).toLowerCase().includes(query.trim().toLowerCase()))
 
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  useEffect(() => { window.scrollTo(0,0) }, [location.pathname])
   useEffect(() => {
     const openSearch = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -78,7 +89,7 @@ function Workspace() {
         <div className="breadcrumb"><Link to="/">ConceptLab</Link><ChevronRight size={14}/><span>{active?.label ?? 'Workspace'}</span></div>
         <div className="top-actions">
           <button className="search-trigger" onClick={() => openDialog('search')} aria-label="Search ConceptLab"><Search size={16}/><span>Find a tool or molecule</span><kbd>Ctrl K</kbd></button>
-          <button className="icon-button theme-button" title={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={19}/> : <Moon size={18}/>}</button>
+          <button className="icon-button theme-button" title={isDark ? 'Use light theme' : 'Use dark theme'} aria-label={isDark ? 'Use light theme' : 'Use dark theme'} onClick={() => setTheme(isDark ? 'light' : 'dark')}>{isDark ? <Sun size={19}/> : <Moon size={18}/>}</button>
         </div>
       </header>
       <main id="main-content" className="main-content" tabIndex={-1}>

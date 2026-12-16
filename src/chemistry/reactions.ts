@@ -13,7 +13,7 @@ export const reactionTemplates: Template[] = [
     reactants:'[CH3:1][CH2:2][OH:3]',products:'[CH2:1]=[CH2:2].[OH2:3]',sideOutputs:['Water'],conditionTerms:['acid','heat','h2so4'],
     explanation:'The acid activates the hydroxyl group so it can leave as water. Loss of a β hydrogen and the activated oxygen group gives the carbon–carbon double bond.',selectivity:'Ethanol has only one distinct β carbon. Ether formation can compete under other conditions.',source:book+'17-6-reactions-of-alcohols' },
   { id:'hydrogenate-ethene',from:'Ethene',to:'Ethane',family:'Catalytic hydrogenation',reagents:'Hydrogen, Pd or Pt catalyst',conditions:'Hydrogenation over a metal surface',
-    reactants:'[CH2:1]=[CH2:2].[H:3][H:4]',products:'[CH2:1]([H:3])[CH2:2][H:4]',sideInputs:['Hydrogen'],conditionTerms:['h2','hydrogen','pd','pt','palladium','platinum'],
+    reactants:'[CH2:1]=[CH2:2].[H:3][H:4]',products:'[CH2:1]([H:3])[CH2:2][H:4]',sideInputs:['Hydrogen'],conditionTerms:['h2','hydrogen','hydrogenation','pd','pt','palladium','platinum'],
     explanation:'Adsorption on the catalyst enables two hydrogen atoms to add across the alkene. The carbon–carbon π bond is replaced by two C–H bonds.',selectivity:'Hydrogen adds from the same face of the adsorbed alkene. Ethene is symmetric and gives ethane.',source:book+'8-6-reduction-of-alkenes-hydrogenation' },
   { id:'hydrate-ethene',from:'Ethene',to:'Ethanol',family:'Acid-catalyzed hydration',reagents:'Water, acid catalyst',conditions:'Acid-catalyzed addition of water',
     reactants:'[CH2:1]=[CH2:2].[OH2:3]',products:'[CH3:1][CH2:2][OH:3]',sideInputs:['Water'],conditionTerms:['water','h2o','acid','h3po4','h2so4'],
@@ -126,11 +126,13 @@ const species = (text: string) => text.trim().split(/\s+\+\s+|\s*;\s*/).map(valu
 export function parseReactionInput(input: ReactionInput) {
   if (input.starting.trim() || input.target.trim()) return { start:species(input.starting),target:species(input.target),conditions:input.conditions.trim() }
   const text = input.description.trim().replace(/[.!?]$/,'')
+  const reactionSmiles = text.match(/^([^>]+)>([^>]*)>([^>]+)$/)
+  if (reactionSmiles && !/\s/.test(reactionSmiles[1] + reactionSmiles[3])) {
+    return { start:reactionSmiles[1].split('.'),target:reactionSmiles[3].split('.'),conditions:[...reactionSmiles[2].split('.'),input.conditions].filter(Boolean).join(', ') }
+  }
   const arrow = text.match(/^(.+?)\s*(?:>>|→|⇌|->|=>)\s*(.+)$/)
   if (arrow) return { start:species(arrow[1]),target:species(arrow[2]),conditions:input.conditions.trim() }
-  const reactionSmiles = text.match(/^([^>]+)>([^>]*)>([^>]+)$/)
-  if (reactionSmiles) return { start:reactionSmiles[1].split('.'),target:reactionSmiles[3].split('.'),conditions:[reactionSmiles[2],input.conditions].filter(Boolean).join(', ') }
-  const request = text.match(/^(?:how (?:do i|can i) (?:convert|transform|make|prepare|synthesize) |(?:convert|transform|change|make|prepare|synthesize) )?(.+?)\s+(to|into|from)\s+(.+?)(?:\s+(?:using|with)\s+(.+))?$/i)
+  const request = text.match(/^(?:(?:how (?:do i|can i) )?(?:convert|transform|turn|change|make|prepare|synthesize) )?(.+?)\s+(to|into|from)\s+(.+?)(?:\s+(?:using|with)\s+(.+))?$/i)
   if (request) return { start:species(request[2].toLowerCase() === 'from' ? request[3] : request[1]),target:species(request[2].toLowerCase() === 'from' ? request[1] : request[3]),conditions:[request[4],input.conditions].filter(Boolean).join(', ') }
   return { start:[],target:[],conditions:input.conditions.trim() }
 }
@@ -180,10 +182,13 @@ export async function findPathways(input: ReactionInput): Promise<ReactionResult
     return terms.some(term => new RegExp('(^|[^a-z0-9])' + term.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&') + '($|[^a-z0-9])').test(details))
   }
   const paths: ReactionPath[] = []
+  const conditionTerms = parts.conditions.split(/[,;]/).filter(term => term.trim())
+  const conditionMolecules = await Promise.all(conditionTerms.map(term => compound(term)))
   for (const route of routes) {
     const first = route[0]
     const last = route[route.length-1]
-    if (parts.conditions && !route.some(edge => reference(parts.conditions,edge.template))) continue
+    const routeInputs = await Promise.all(route.flatMap(edge => (edge.template.sideInputs ?? []).map(compound)))
+    if (!conditionTerms.every((term,index) => route.some(edge => reference(term,edge.template)) || routeInputs.some(item => item && item.smiles === conditionMolecules[index]?.smiles))) continue
     const [allowedInputs,allowedOutputs] = await Promise.all([
       Promise.all((first.template.sideInputs ?? []).map(compound)),Promise.all((last.template.sideOutputs ?? []).map(compound)),
     ])

@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { analyzeMolecule } from '../chemistry/client'
 import type { MoleculeResult, Selection } from '../chemistry/model'
 import { formatFormula } from '../chemistry/model'
 import { Molecule2D } from './Molecule2D'
 
 const cache = new Map<string,Promise<MoleculeResult>>()
+const AlternateDepiction = lazy(() => import('./AlternateDepiction'))
 
 export function MoleculePreview({ input,interactive = false }: { input: string; interactive?: boolean }) {
   const [loaded,setLoaded] = useState<{ input: string; value: MoleculeResult }>()
   const [selection,setSelection] = useState<Selection>(null)
+  const [alternate,setAlternate] = useState(false)
   useEffect(() => {
     let current = true
     let pending = cache.get(input)
@@ -30,5 +32,6 @@ export function MoleculePreview({ input,interactive = false }: { input: string; 
     <p>{molecule.name} · {formatFormula(molecule.formula)}</p>
     {atom && <p role="status">Atom {atom.id+1} · {atom.element} · formal charge {atom.charge}</p>}
     {bond && <p role="status">Bond {bond.id+1} · order {bond.order}</p>}
+    {interactive && <details className="alternate-depiction" onToggle={event => setAlternate(event.currentTarget.open)}><summary>Alternate skeletal depiction</summary>{alternate && <Suspense fallback={<p className="loading" role="status">Opening the alternate renderer…</p>}><AlternateDepiction smiles={molecule.smiles} name={molecule.name}/></Suspense>}</details>}
   </div>
 }

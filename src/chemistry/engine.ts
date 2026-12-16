@@ -1,13 +1,10 @@
-import type { Mol, RDKitModule } from '@rdkit/rdkit'
+import type { MainModule, Mol } from '@rdkit/rdkit'
 import rdkitWasm from '@rdkit/rdkit/RDKit_minimal.wasm?url'
 import { catalog, functionalGroups, normalizeName } from './catalog'
 import { elements } from './model'
-import type { Atom, Depiction, FunctionalGroup, Graph, InputFormat, MoleculeResult, Point } from './model'
+import type { Atom, Depiction, FunctionalGroup, Graph, InputFormat, Molecule, MoleculeResult, Point } from './model'
 import { conformerCandidates, spatialMolblock } from './geometry'
 import type { Geometry } from './geometry'
-import type { Molecule } from './model'
-
-type Init = (options: { locateFile: () => string }) => Promise<RDKitModule>
 type RDAtom = { z: number; impHs: number; chg: number; isotope: number; stereo: string }
 type RDBond = { bo?: number; stereo?: string; atoms: [number, number] }
 type RDJSON = {
@@ -16,12 +13,11 @@ type RDJSON = {
     extensions: { name: string; aromaticAtoms?: number[]; aromaticBonds?: number[]; atomRings?: number[][]; cipCodes?: [number, string][] }[] }[];
 }
 
-let pending: Promise<RDKitModule> | undefined
+let pending: Promise<MainModule> | undefined
 function loadRDKit() {
-  pending ??= import('@rdkit/rdkit').then(module => {
-    const init = (module as unknown as { default: Init }).default
-    return init({ locateFile: () => new URL(rdkitWasm, import.meta.url).href })
-  }).catch((error: unknown) => {
+  pending ??= import('@rdkit/rdkit').then(({ default: init }) =>
+    init({ locateFile: () => new URL(rdkitWasm, import.meta.url).href }),
+  ).catch((error: unknown) => {
     pending = undefined
     throw error
   })
@@ -84,7 +80,7 @@ function depict(mol: Mol, graph: Graph, structural = false): Depiction {
 
 type CatalogEntry = typeof catalog[number] & { formula: string; inchi: string; canonical: string }
 let catalogEntries: CatalogEntry[] | undefined
-function indexCatalog(rd: RDKitModule) {
+function indexCatalog(rd: MainModule) {
   catalogEntries ??= catalog.flatMap(entry => {
     const molecule = rd.get_mol(entry.smiles, '{"removeHs":false}')
     if (!molecule) return []
@@ -111,7 +107,7 @@ function matchFormula(value: string) {
 }
 
 type Resolved = { source: string; name?: string } | Exclude<MoleculeResult, { molecule: unknown }>
-function resolve(rd: RDKitModule, input: string, format: InputFormat): Resolved {
+function resolve(rd: MainModule, input: string, format: InputFormat): Resolved {
   const entries = indexCatalog(rd)
   const normalized = normalizeName(input)
   if (format === 'auto' || format === 'name' || format === 'description') {
@@ -138,7 +134,7 @@ function resolve(rd: RDKitModule, input: string, format: InputFormat): Resolved 
   return { source: input }
 }
 
-function groupsFor(rd: RDKitModule, mol: Mol, graph: Graph): FunctionalGroup[] {
+function groupsFor(rd: MainModule, mol: Mol, graph: Graph): FunctionalGroup[] {
   const matches = functionalGroups.flatMap(group => {
     const query = rd.get_qmol(group.smarts)
     if (!query) return []
@@ -153,14 +149,14 @@ function groupsFor(rd: RDKitModule, mol: Mol, graph: Graph): FunctionalGroup[] {
   return matches
 }
 
-export type AnalyzeOptions = { internal?: boolean; structure?: boolean; mapped?: boolean; compact?: boolean }
+export type AnalyzeOptions = { internal?: boolean; mapped?: boolean; compact?: boolean }
 
 export async function analyze(raw: string, format: InputFormat = 'auto', options: AnalyzeOptions = {}): Promise<MoleculeResult> {
   const input = raw.trim()
   if (!input) return { error: 'Enter a chemical name, formula, or SMILES string.' }
   if (input.length > (options.internal ? 48_000 : 1600)) return { error: 'This input exceeds the supported size for the molecular workspace.' }
   const rd = await loadRDKit()
-  const resolved = options.internal ? { source: input } : resolve(rd,input,format)
+  const resolved: Resolved = options.internal ? { source: input } : resolve(rd,input,format)
   if ('error' in resolved) return resolved
   const molecule = rd.get_mol(resolved.source, '{"removeHs":false,"parseName":false}')
   if (!molecule) return { error: 'RDKit could not parse this structure. Check atom symbols, bond notation, ring closures, charges, and valence.' }
@@ -186,7 +182,7 @@ export async function analyze(raw: string, format: InputFormat = 'auto', options
     const descriptors = JSON.parse(molecule.get_descriptors()) as Record<string,number>
     const stereo = JSON.parse(molecule.get_stereo_tags()) as { CIP_bonds?: [number,number,string][] }
     return { molecule: {
-      name: (options.mapped ? undefined : 'name' in resolved ? resolved.name : undefined) ?? indexCatalog(rd).find(entry => entry.canonical === smiles)?.name ?? 'Molecular structure',
+      name: (options.mapped ? undefined : resolved.name) ?? indexCatalog(rd).find(entry => entry.canonical === smiles)?.name ?? 'Molecular structure',
       smiles, inchi: getInchi(molecule), formula: formula(graph), weight: descriptors.amw, totalAtoms: descriptors.NumAtoms,
       netCharge: graph.atoms.reduce((sum,atom) => sum + atom.charge,0), donors: descriptors.NumHBD, acceptors: descriptors.NumHBA,
       rings: descriptors.NumRings, stereoCenters: descriptors.NumAtomStereoCenters, unspecifiedStereoCenters: descriptors.NumUnspecifiedAtomStereoCenters, stereoBonds: stereo.CIP_bonds ?? [],

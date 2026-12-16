@@ -1,0 +1,14 @@
+{
+  "name": "ConceptLab",
+  "short_name": "ConceptLab",
+  "description": "An interactive organic chemistry exploration workspace",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#14362d",
+  "background_color": "#f5f6f0",
+  "icons": [
+    { "src": "conceptlab.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

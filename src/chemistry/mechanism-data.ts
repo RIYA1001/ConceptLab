@@ -72,8 +72,8 @@ export const mechanisms: Mechanism[] = [
     s('Methyl acetate','[CH3:1][C:2](=[O:3])[O:6][CH3:5].[Cl-:4]','The net reaction replaces chloride by methoxy at the carbonyl carbon.'),
   ] },
   { id:'oxidation',family:'Oxidation',example:'Propan-2-ol → acetone',conditions:'NAD⁺-dependent dehydrogenation, with the nicotinamide site represented by a simplified model',source:book+'17-7-oxidation-of-alcohols',stages:[
-    s('Prepare the alcohol oxygen','[CH3:1][CH:2]([O:3][H:5])[CH3:4].[OH-:6]','The base is shown as hydroxide to illustrate proton transfer. An enzyme provides the catalytic environment in the biological example.',
-      e(6,5,'A base accepts the hydroxyl proton.',-1),e([3,5],3,'The O–H bond pair returns to the alcohol oxygen.')),
+    s('Prepare the alcohol oxygen','[CH3:1][C:2]([O:3][H:7])([H:5])[CH3:4].[OH-:6]','The base is shown as hydroxide to illustrate proton transfer. An enzyme provides the catalytic environment in the biological example.',
+      e(6,7,'A base accepts the hydroxyl proton.',-1),e([3,7],3,'The O–H bond pair returns to the alcohol oxygen.')),
     s('Transfer a hydride equivalent','[CH3:1][C:2]([O-:3])([H:5])[CH3:4].[N+:13]1([CH3:14])=[CH:12][C:11]([C:20](=[O:21])[NH2:22])=[CH:10][CH:16]=[CH:15]1','The alkoxide forms a carbonyl while the adjacent C–H pair is transferred to the nicotinamide C4. The methyl substituent stands in for the rest of the cofactor.',
       e(3,[2,3],'An oxygen lone pair forms the carbonyl π bond.'),e([2,5],10,'The C–H pair transfers with hydrogen to nicotinamide C4.',-1),
       e([10,11],[11,12],'One nicotinamide π pair shifts within the ring.'),e([12,13],13,'The π pair next to the ring nitrogen returns to nitrogen.',-1)),
